@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>جرس المسابقات</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100dvh;background:#090e1a;color:#f8fafc;font-family:system-ui,Tahoma,Arial,sans-serif;display:flex;align-items:center;justify-content:center;padding:20px}
+  main{width:min(100%,400px);display:flex;flex-direction:column;gap:14px;text-align:center}
+  h1{color:#fbbf24;margin-bottom:8px}
+  a,button{display:block;width:100%;border:0;border-radius:18px;padding:18px;font:900 1.05rem inherit;font-family:inherit;text-decoration:none;cursor:pointer;background:#1e293b;color:#f8fafc}
+  .host{background:#fbbf24;color:#451a03}
+  input{width:100%;border-radius:14px;border:1px solid #475569;background:#0f172a;color:#fff;padding:14px;font-size:1.4rem;text-align:center;direction:ltr}
+  .row{display:flex;gap:8px}
+  .t1{background:#0369a1}.t2{background:#be123c}
+  small{color:#94a3b8;line-height:1.6}
+</style>
+</head>
+<body>
+<main>
+  <h1>🔔 جرس المسابقات</h1>
+  <a class="host" href="game.html?host=1">📡 هاتف التحكم (إنشاء غرفة)</a>
+  <small>أو انضم كزر فريق: اكتب رمز الغرفة ثم اختر الفريق</small>
+  <input id="code" inputmode="numeric" maxlength="6" placeholder="000000" aria-label="رمز الغرفة">
+  <div class="row"><button class="t1" data-team="1">الفريق الأول</button><button class="t2" data-team="2">الفريق الثاني</button></div>
+  <a href="game.html">📱 اللعب بهاتف واحد</a>
+</main>
+<script>
+  const code = document.getElementById('code');
+  document.querySelectorAll('[data-team]').forEach((b) => b.addEventListener('click', () => {
+    const c = code.value.replace(/\D/g, '');
+    if (c.length !== 6) { code.focus(); return; }
+    location.href = 'player.html?room=' + c + '&team=' + b.dataset.team;
+  }));
+</script>
+</body>
+</html>
