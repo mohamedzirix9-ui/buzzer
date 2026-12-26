@@ -20,7 +20,7 @@
     noAnswer:['لا إجابة','Sans réponse','No answer'], sec:['ثانية','s','s'], champion:['البطل','Champion','Champion'], draw:['تعادل','Égalité','Draw'],
     report:['صورة النتيجة','Image du résultat','Result image'], newMatch:['مباراة جديدة','Nouvelle partie','New match'], fastest:['أسرع ضغطة','Buzz le plus rapide','Fastest buzz'], rounds:['الجولات','Manches','Rounds'],
     question:['السؤال','Question','Question'], answer:['الجواب','Réponse','Answer'], show:['أظهر','Voir','Show'], saved:['تم الحفظ','Enregistré','Saved'],
-    modeBuzz:['أسرع إصبع','Buzzer éclair','Fastest finger'], modeChoice:['اختر الجواب','Choix multiple','Pick the answer'],
+    modeBuzz:['سباق الجرس','Buzzer éclair','Fastest finger'], modeChoice:['تحدي الاختيارات','Choix multiple','Pick the answer'],
     questions:['الأسئلة والأجوبة','Questions et réponses','Questions & answers'], editQ:['تعديل','Modifier','Edit'], done:['تم','Terminé','Done'],
     roundsCount:['عدد الجولات والأسئلة','Manches et questions','Rounds & questions'], qPh:['اكتب السؤال','Écrivez la question','Type the question'], aPh:['اكتب الجواب','Écrivez la réponse','Type the answer'], optPh:['الاختيار','Choix','Option'],
     markCorrect:['المس الحرف لتحديد الجواب الصحيح','Touchez la lettre de la bonne réponse','Tap the letter of the correct answer'],
