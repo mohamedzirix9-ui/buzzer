@@ -34,3 +34,5 @@ select option{background:#171c44;color:#fff}
 .sheet .body{overflow-y:auto;padding:0 14px 24px;display:flex;flex-direction:column;gap:12px}
 @keyframes up{from{transform:translateY(40%);opacity:.3}}
 .toast{position:fixed;z-index:70;top:16px;left:50%;transform:translateX(-50%);background:#fff;color:#111827;font-weight:900;border-radius:16px;padding:12px 18px;box-shadow:0 10px 40px rgba(0,0,0,.5);max-width:92vw;text-align:center}
+
+.o0{background:#e11d48}.o1{background:#0284c7}.o2{background:#d97706}.o3{background:#059669}

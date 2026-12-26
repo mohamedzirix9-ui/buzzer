@@ -4,11 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>جرس المسابقات</title>
-<link rel="stylesheet" href="app.css?v=3">
+<link rel="stylesheet" href="app.css?v=4">
 <style>
 .wrap{padding-bottom:230px;display:flex;flex-direction:column;gap:12px}
 .top{display:flex;gap:8px;align-items:center}
-.pill{flex:1;justify-content:flex-start;min-width:0}
+.pill{flex:1;justify-content:flex-start;min-width:0;padding:6px 10px;overflow:hidden;white-space:nowrap}.pill span{font-size:.72rem}
 .pill b{direction:ltr;letter-spacing:2px;font-size:1.1rem}
 .info{display:flex;justify-content:space-between;align-items:center;font-weight:900;padding:0 4px}
 .info .time{font-size:1.5rem;color:var(--accent);font-variant-numeric:tabular-nums;direction:ltr}
@@ -42,6 +42,13 @@
 textarea.field{min-height:150px;resize:vertical}
 .hrow{display:flex;gap:10px;align-items:center;border-inline-start:5px solid #64748b;padding:8px 10px;background:var(--card);border-radius:12px}
 .hrow .m{flex:1;min-width:0}.hrow b{direction:ltr}
+.chip{border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-weight:800;font-size:.8rem;background:rgba(255,255,255,.1)}
+#qList{display:flex;flex-direction:column;gap:12px}
+.qedit{display:flex;flex-direction:column;gap:8px}.qedit h3{margin:0;display:flex;justify-content:space-between}.mark{color:var(--ok)}
+textarea.qin{min-height:64px}
+.optrow{display:flex;gap:8px;align-items:center}
+.pick{width:46px;height:46px;border-radius:14px;flex-shrink:0;font-weight:900;font-size:1.1rem;color:#fff;opacity:.6}.pick.on{opacity:1;box-shadow:0 0 0 3px #fff inset}
+.stepper{display:flex;align-items:center;gap:12px}.stepper b{font-size:1.5rem;min-width:36px;text-align:center}
 .teamstat{display:flex;justify-content:space-between;font-weight:800;padding:6px 0}
 </style>
 </head>
@@ -49,11 +56,13 @@ textarea.field{min-height:150px;resize:vertical}
 <main class="wrap">
   <div class="top">
     <button id="roomBtn" class="btn pill" data-i="qr"><b id="roomCodeTop">……</b><span id="roomCount" class="muted"></span></button>
+    <button id="qBtn" class="icon-btn" data-i="edit" aria-label="Questions"></button>
     <button id="histBtn" class="icon-btn" data-i="history" aria-label="History"></button>
     <button id="setBtn" class="icon-btn" data-i="gear" aria-label="Settings"></button>
   </div>
   <div id="netWarn" class="card muted" hidden></div>
   <div class="info"><span id="roundInfo"></span><span class="time" id="time"></span></div>
+  <div class="seg" id="modeSeg"><button data-mode="buzz">⚡ <span data-t="modeBuzz"></span></button><button data-mode="choice">🔠 <span data-t="modeChoice"></span></button></div>
   <section class="card q" id="qCard"></section>
   <section class="board" id="board"></section>
   <section class="fx">
@@ -79,6 +88,16 @@ textarea.field{min-height:150px;resize:vertical}
   </div>
 </div></div>
 
+<div class="sheet" id="qSheet" hidden><div>
+  <header><h2 data-t="questions"></h2><button class="icon-btn" data-close data-i="x"></button></header>
+  <div class="body">
+    <div class="seg" id="editSeg"><button data-mode="buzz">⚡ <span data-t="modeBuzz"></span></button><button data-mode="choice">🔠 <span data-t="modeChoice"></span></button></div>
+    <div class="card setrow"><span data-t="roundsCount"></span><span class="stepper"><button class="icon-btn" id="roundsMinus">−</button><b id="roundsVal"></b><button class="icon-btn" id="roundsPlus">+</button></span></div>
+    <div id="qList"></div>
+    <button class="btn primary" data-close data-t="done"></button>
+  </div>
+</div></div>
+
 <div class="sheet" id="histSheet" hidden><div>
   <header><h2 data-t="history"></h2><button class="icon-btn" data-close data-i="x"></button></header>
   <div class="body" id="histList"></div>
@@ -88,15 +107,13 @@ textarea.field{min-height:150px;resize:vertical}
   <header><h2 data-t="settings"></h2><button class="icon-btn" data-close data-i="x"></button></header>
   <div class="body">
     <section class="card"><h3 data-t="teams"></h3><div id="teamList"></div><button class="btn" id="addTeam" data-t="addTeam" style="width:100%"></button></section>
-    <section class="card" id="bankCard"><h3 data-t="bank"></h3><p class="muted" data-t="bankHelp"></p>
-      <textarea class="field" id="bank" style="margin:8px 0"></textarea>
-      <div class="cols"><button class="btn primary" id="bankSave" data-t="bankSave"></button><button class="btn" id="bankRestart" data-t="restart"></button></div></section>
     <section class="card"><h3 data-t="timerRounds"></h3>
       <label class="setrow"><span data-t="totalRounds"></span><input class="field" type="number" min="0" max="99" data-k="total"></label>
       <label class="setrow"><span data-t="timerOn"></span><input type="checkbox" data-k="timerOn"></label>
       <label class="setrow"><span data-t="seconds"></span><input class="field" type="number" min="5" max="180" data-k="seconds"></label>
       <label class="setrow"><span data-t="autoTie"></span><input type="checkbox" data-k="autoTie"></label>
-      <label class="setrow"><span data-t="autoRandom"></span><input type="checkbox" data-k="autoRandom"></label></section>
+      <label class="setrow"><span data-t="autoRandom"></span><input type="checkbox" data-k="autoRandom"></label>
+      <label class="setrow"><span data-t="choiceSec"></span><input class="field" type="number" min="5" max="180" data-k="choiceSeconds"></label></section>
     <section class="card"><h3 data-t="rules"></h3>
       <label class="setrow"><span data-t="points"></span><input class="field" type="number" step="0.5" min="0.1" max="1000" data-k="point"></label>
       <label class="setrow"><span data-t="deduct"></span><input type="checkbox" data-k="deduct"></label>
@@ -123,10 +140,10 @@ textarea.field{min-height:150px;resize:vertical}
 <script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-database-compat.js"></script>
 <script src="firebase-config.js"></script>
-<script src="net.js?v=3"></script>
-<script src="sounds.js?v=3"></script>
-<script src="common.js?v=3"></script>
-<script src="qr.js?v=3"></script>
-<script src="host.js?v=3"></script>
+<script src="net.js?v=4"></script>
+<script src="sounds.js?v=4"></script>
+<script src="common.js?v=4"></script>
+<script src="qr.js?v=4"></script>
+<script src="host.js?v=4"></script>
 </body>
 </html>

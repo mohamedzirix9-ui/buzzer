@@ -8,7 +8,7 @@
 
   let S = null;
   try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
-  const defaults = { lang: C.lang, theme: 'classic', teams: null, total: 0, round: 1, ties: 0, timerOn: true, seconds: 15, autoTie: true, autoRandom: true, point: 1, deduct: false, penalty: 1, allowNeg: true, steal: true, stealSeconds: 5, early: true, reveal: true, lastMult: 1, multPen: false, streakBonus: 0, streakFrom: 3, sound: true, volume: 90, awake: true, mult: 1, history: [], questions: [], qi: 0, fastest: null, champion: null };
+  const defaults = { lang: C.lang, theme: 'classic', teams: null, total: 5, round: 1, ties: 0, timerOn: true, seconds: 15, autoTie: true, autoRandom: true, point: 1, deduct: false, penalty: 1, allowNeg: true, steal: true, stealSeconds: 5, early: true, reveal: true, lastMult: 1, multPen: false, streakBonus: 0, streakFrom: 3, sound: true, volume: 90, awake: true, mult: 1, history: [], questions: [], quiz: [], mode: 'buzz', choiceSeconds: 20, fastest: null, champion: null };
   if (!S) {
     S = Object.assign({}, defaults);
     // استرجاع أسماء وألوان الفرق من النسخة السابقة
@@ -26,6 +26,7 @@
   let goId = '', startAt = 0, endsAt = 0, turn = 'normal', turnTeam = 0, turnEndsAt = 0, elapsed = '';
   let locked = {}, buzzes = {}, queue = [], reveal = null, undo = null, showAnswer = false;
   let armTimer = null, decideTimer = null, refs = [];
+  let picks = {}, live = null, allTimer = null, editMode = S.mode;
   let room = '', players = {}, lastView = '';
 
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -34,7 +35,17 @@
   const eligible = () => ids().filter((n) => !locked[n]);
   const isLast = () => S.total > 0 && S.round >= S.total;
   const mult = () => Math.max(S.mult, isLast() ? S.lastMult : 1);
-  const question = () => S.questions[S.qi] || null;
+  const isChoice = () => S.mode === 'choice';
+  // السؤال مرتبط برقم الجولة: الجولة 1 ← السؤال 1
+  const question = () => { const x = (isChoice() ? S.quiz : S.questions)[S.round - 1]; return x && x.q && x.q.trim() ? x : null; };
+  // سؤال اختيارات جاهز للعب: نص + جوابان على الأقل + جواب صحيح محدد
+  function playable() {
+    const x = S.quiz[S.round - 1];
+    if (!x || !x.q || !x.q.trim() || !(x.o[x.c] || '').trim()) return null;
+    const kept = x.o.map((v, i) => ({ v: (v || '').trim(), i })).filter((o) => o.v);
+    if (kept.length < 2) return null;
+    return { q: x.q.trim(), options: kept.map((o) => o.v), c: kept.findIndex((o) => o.i === x.c) };
+  }
   const roundLabel = () => (S.ties && isLast() ? t('tiebreak') : t('round') + ' ' + S.round + (S.total ? ' / ' + S.total : '')) + (mult() > 1 ? ' ×' + mult() : '');
   const pointsFor = (n) => num(S.point * mult() + (S.streakBonus > 0 && team(n).streak + 1 >= S.streakFrom ? S.streakBonus : 0));
 
@@ -51,14 +62,14 @@
 
   // ---------- سير الجولة ----------
   function stopRound() {
-    clearTimeout(armTimer); clearTimeout(decideTimer);
+    clearTimeout(armTimer); clearTimeout(decideTimer); clearTimeout(allTimer); allTimer = null;
     armTimer = decideTimer = null;
     refs.forEach((r) => r.off());
     refs = [];
     turnEndsAt = 0; endsAt = 0;
   }
   function takeUndo() {
-    undo = JSON.stringify({ teams: S.teams, round: S.round, total: S.total, ties: S.ties, history: S.history, qi: S.qi, mult: S.mult, fastest: S.fastest, champion: S.champion });
+    undo = JSON.stringify({ teams: S.teams, round: S.round, total: S.total, ties: S.ties, history: S.history, mult: S.mult, fastest: S.fastest, champion: S.champion });
   }
   function log(n, result, points, time) {
     S.history.push({ round: S.round, team: n ? team(n).name : '', color: n ? team(n).color : '', result, points: points || 0, time: time || '' });
@@ -88,11 +99,68 @@
     armTimer = setTimeout(begin, wait);
     render();
   }
+  function armChoice(data) {
+    stopRound();
+    turn = 'normal'; turnTeam = 0; picks = {}; live = data; buzzes = {};
+    phase = 'armed';
+    goId = 'g' + Date.now().toString(36);
+    startAt = Math.round(Net.now() + 2500);
+    Net.room(room, 'answers').remove().catch(Net.denied);
+    const id = goId;
+    const ref = Net.room(room, 'answers/' + id);
+    refs.push(ref);
+    ref.on('value', (s) => {
+      if (id !== goId) return;
+      const v = s.val() || {};
+      let added = false;
+      // أول اختيار فقط هو المعتمد
+      ids().forEach((n) => { if (v[n] && !picks[n]) { picks[n] = v[n]; added = true; } });
+      if (added) { render(); checkAll(); }
+    }, Net.denied);
+    armTimer = setTimeout(begin, 2500);
+    render();
+  }
+  function checkAll() {
+    if (!isChoice() || phase !== 'go' || allTimer) return;
+    const online = ids().filter((n) => players[n] && players[n].online);
+    if (online.length && online.every((n) => picks[n])) allTimer = setTimeout(finishChoice, 700);
+  }
+  function finishChoice() {
+    if (phase !== 'go' || !live) return;
+    takeUndo();
+    const chosen = {};
+    let winners = 0;
+    ids().forEach((n) => {
+      const p = picks[n], d = team(n);
+      if (!p || !(p.c >= 0 && p.c < live.options.length) || p.r > S.choiceSeconds + 1) { d.streak = 0; return; }
+      chosen[n] = p.c;
+      const r = Number(p.r).toFixed(2);
+      if (p.c === live.c) {
+        const pts = pointsFor(n);
+        d.streak += 1; d.score = num(d.score + pts); winners += 1;
+        if (!S.fastest || Number(r) < Number(S.fastest.time)) S.fastest = { name: d.name, time: r };
+        log(n, 'correct', pts, r);
+      } else {
+        let delta = 0;
+        if (S.deduct) {
+          const before = d.score;
+          let after = num(before - S.penalty * (S.multPen ? mult() : 1));
+          if (!S.allowNeg && after < 0) after = Math.min(0, before);
+          d.score = after; delta = num(after - before);
+        }
+        d.streak = 0;
+        log(n, 'wrong', delta, r);
+      }
+    });
+    if (!Object.keys(chosen).length) log(0, 'zero');
+    sfx(winners ? 'correct' : 'wrong');
+    finishRound({ q: live.q, a: live.options[live.c], options: live.options, c: live.c, picks: chosen });
+  }
   function begin() {
     phase = 'go';
-    const dur = turn === 'steal' ? S.stealSeconds : (S.timerOn ? S.seconds : 0);
+    const dur = isChoice() ? S.choiceSeconds : turn === 'steal' ? S.stealSeconds : (S.timerOn ? S.seconds : 0);
     endsAt = dur ? startAt + dur * 1000 : 0;
-    evaluate();
+    if (isChoice()) checkAll(); else evaluate();
     render();
   }
   function onEarly(v) {
@@ -142,6 +210,7 @@
     render();
   }
   function timeUp() {
+    if (isChoice()) { if (phase === 'go') { sfx('t_alarm'); finishChoice(); } return; }
     if (phase === 'answer' && turn === 'steal') { sfx(S.timerTone || 't_alarm'); wrong(); return; }
     sfx('t_alarm');
     const free = eligible();
@@ -196,11 +265,10 @@
     if (!next) next = free.find((n) => n > turnTeam) || free[0];
     give(next, 'pass');
   }
-  function finishRound() {
+  function finishRound(result) {
     stopRound();
     const q = question();
-    reveal = q ? { q: q.q, a: S.reveal ? q.a : '' } : null;
-    if (q) S.qi += 1;
+    reveal = result || (q ? { q: q.q, a: S.reveal ? q.a || '' : '' } : null);
     S.mult = 1;
     phase = 'idle';
     locked = {}; queue = []; turnTeam = 0; turn = 'normal'; showAnswer = false;
@@ -223,9 +291,11 @@
   function start() {
     if (phase !== 'idle') return;
     if (!room || !Net.connected) { C.toast(Net.error || t('connecting')); return; }
+    const data = isChoice() ? playable() : null;
+    if (isChoice() && !data) { C.toast(t('needQ') + ' ' + S.round); openEditor(S.round - 1); return; }
     C.audio();
     reveal = null; locked = {}; showAnswer = false;
-    arm('normal');
+    if (data) armChoice(data); else arm('normal');
   }
   function cancelRound() {
     stopRound();
@@ -247,7 +317,7 @@
     takeUndo();
     S.teams.forEach((x) => { x.score = 0; x.streak = 0; });
     S.total = Math.max(0, S.total - S.ties);
-    S.round = 1; S.ties = 0; S.history = []; S.mult = 1; S.fastest = null; S.champion = null; S.qi = 0;
+    S.round = 1; S.ties = 0; S.history = []; S.mult = 1; S.fastest = null; S.champion = null;
     phase = 'idle'; locked = {}; reveal = null; turnTeam = 0;
     save();
     render();
@@ -282,11 +352,25 @@
     undoBtn.id = 'undoBtn';
     undoBtn.disabled = !undo;
     if (phase === 'idle') {
+      if (reveal && reveal.options) {
+        const win = ids().filter((n) => reveal.picks[n] === reveal.c).map((n) => team(n).name);
+        const w = C.el('div', 'who', '✅ ' + reveal.a);
+        w.appendChild(C.el('small', '', win.length ? win.join(' · ') : t('nobody')));
+        a.appendChild(w);
+      }
       const m = button('small', '×' + mult(), () => { S.mult = (S.mult % 3) + 1; save(); render(); });
       m.id = 'multBtn';
       const s = button('primary big', t('start'), start, 'play');
       s.id = 'startBtn';
       a.appendChild(row(m, s, undoBtn));
+    } else if (isChoice() && phase === 'go') {
+      const w = C.el('div', 'who', t('answered') + ' ' + Object.keys(picks).length + ' / ' + S.teams.length);
+      w.id = 'who';
+      const rv = button('primary big', t('revealNow'), finishChoice, 'check');
+      rv.id = 'revealBtn';
+      const c = button('', t('cancel'), cancelRound, 'x');
+      c.id = 'cancelBtn';
+      a.append(w, rv, c);
     } else if (phase === 'armed' || phase === 'go') {
       const w = C.el('div', 'who', phase === 'armed' ? t('getReady') : t('go'));
       if (turn === 'steal') w.appendChild(C.el('small', '', t('steal')));
@@ -318,29 +402,96 @@
   function renderQuestion() {
     const card = $('qCard');
     card.textContent = '';
-    const q = question();
-    if (!q) {
-      card.appendChild(C.el('p', 'muted', t('noQuestions')));
-      const b = button('', t('addQuestions'), () => { openSettings(); $('bankCard').scrollIntoView(); });
-      b.style.marginTop = '8px';
-      b.style.width = '100%';
-      card.appendChild(b);
-      return;
-    }
-    const head = C.el('div', 'head');
-    head.appendChild(C.el('span', 'muted', t('question') + ' ' + (S.qi + 1) + ' / ' + S.questions.length));
-    const nav = C.el('div', 'nav');
-    [['‹', -1], ['›', 1]].forEach(([label, d]) => {
-      const b = C.el('button', '', label);
-      b.disabled = phase !== 'idle' || !S.questions[S.qi + d];
-      b.addEventListener('click', () => { S.qi += d; showAnswer = false; reveal = null; save(); render(); });
-      nav.appendChild(b);
+    document.querySelectorAll('#modeSeg button').forEach((b) => {
+      b.classList.toggle('on', b.dataset.mode === S.mode);
+      b.disabled = phase !== 'idle';
     });
-    head.appendChild(nav);
-    const ans = C.el('button', 'ans', t('answer') + ': ' + (showAnswer || phase === 'answer' ? q.a || '—' : '••••• (' + t('show') + ')'));
+    const head = C.el('div', 'head');
+    head.appendChild(C.el('span', 'muted', t('question') + ' ' + S.round + (S.total ? ' / ' + S.total : '')));
+    const edit = C.el('button', 'chip', '✏️ ' + t('editQ'));
+    edit.id = 'editBtn';
+    edit.addEventListener('click', () => openEditor(S.round - 1));
+    head.appendChild(edit);
+    card.appendChild(head);
+    const q = question();
+    if (phase === 'champion') { card.hidden = true; return; }
+    card.hidden = false;
+    if (!q) { card.appendChild(C.el('p', 'muted', t(isChoice() ? 'noQChoice' : 'noQForRound'))); return; }
+    const text = C.el('div', 'text', q.q);
+    text.dir = 'auto';
+    card.appendChild(text);
+    const open = showAnswer || phase === 'answer';
+    const hidden = '••••• (' + t('show') + ')';
+    let body = hidden;
+    if (open) body = isChoice() ? (q.o[q.c] || '—') : (q.a || '—');
+    const ans = C.el('button', 'ans', t('answer') + ': ' + body);
     ans.addEventListener('click', () => { showAnswer = !showAnswer; renderQuestion(); });
-    card.append(head, C.el('div', 'text', q.q), ans);
+    card.appendChild(ans);
   }
+
+  // ---------- محرر الأسئلة: خانة لكل جولة ----------
+  const slots = () => (S.total > 0 ? S.total : Math.max(5, (editMode === 'choice' ? S.quiz : S.questions).length + 1));
+  const entry = (i) => {
+    const list = editMode === 'choice' ? S.quiz : S.questions;
+    if (!list[i]) list[i] = editMode === 'choice' ? { q: '', o: ['', '', '', ''], c: -1 } : { q: '', a: '' };
+    return list[i];
+  };
+  const ready = (x) => !!x && !!(x.q || '').trim() && (editMode === 'choice' ? x.c >= 0 && !!(x.o[x.c] || '').trim() && x.o.filter((v) => v.trim()).length > 1 : true);
+  function input(tag, value, ph, onInput) {
+    const e = C.el(tag, 'field');
+    e.value = value; e.placeholder = ph; e.dir = 'auto';
+    e.addEventListener('input', () => { onInput(e.value); save(); renderQuestion(); });
+    return e;
+  }
+  function renderEditor() {
+    document.querySelectorAll('#editSeg button').forEach((b) => b.classList.toggle('on', b.dataset.mode === editMode));
+    $('roundsVal').textContent = S.total || '∞';
+    const box = $('qList');
+    box.textContent = '';
+    const letters = C.letters();
+    for (let i = 0; i < slots(); i++) {
+      const list = editMode === 'choice' ? S.quiz : S.questions;
+      const x = list[i] || (editMode === 'choice' ? { q: '', o: ['', '', '', ''], c: -1 } : { q: '', a: '' });
+      const card = C.el('section', 'card qedit');
+      card.dataset.i = i;
+      const h = C.el('h3', '', t('round') + ' ' + (i + 1));
+      const mark = C.el('span', 'mark', ready(x) ? '✓' : '');
+      h.appendChild(mark);
+      card.appendChild(h);
+      const refresh = () => { mark.textContent = ready(entry(i)) ? '✓' : ''; };
+      const q = input('textarea', x.q, t('qPh'), (v) => { entry(i).q = v; refresh(); });
+      q.rows = 2; q.classList.add('qin');
+      card.appendChild(q);
+      if (editMode === 'choice') {
+        card.appendChild(C.el('p', 'muted', t('markCorrect')));
+        x.o.forEach((val, k) => {
+          const r = C.el('div', 'optrow');
+          const pick = C.el('button', 'pick o' + k + (x.c === k ? ' on' : ''), x.c === k ? '✓' : letters[k]);
+          pick.addEventListener('click', () => {
+            entry(i).c = k; save(); renderQuestion(); refresh();
+            r.parentElement.querySelectorAll('.pick').forEach((p, m) => { p.classList.toggle('on', m === k); p.textContent = m === k ? '✓' : letters[m]; });
+          });
+          r.append(pick, input('input', val, t('optPh') + ' ' + letters[k], (v) => { entry(i).o[k] = v; refresh(); }));
+          card.appendChild(r);
+        });
+      } else card.appendChild(input('input', x.a, t('aPh'), (v) => { entry(i).a = v; refresh(); }));
+      box.appendChild(card);
+    }
+  }
+  function openEditor(focus) {
+    editMode = S.mode;
+    renderEditor();
+    $('qSheet').hidden = false;
+    const el = $('qList').children[focus || 0];
+    if (el) el.scrollIntoView({ block: 'start' });
+  }
+  function setRounds(n) {
+    S.total = Math.max(0, Math.min(99, n));
+    S.ties = 0;
+    if (S.total && S.round > S.total && !S.champion) S.round = S.total;
+    save(); render();
+  }
+
   function renderBoard() {
     const b = $('board');
     b.textContent = '';
@@ -374,7 +525,7 @@
   function renderRoom() {
     const online = ids().filter((n) => players[n] && players[n].online).length;
     $('roomCodeTop').textContent = room || '……';
-    $('roomCount').textContent = online + ' / ' + S.teams.length + ' ' + t('connected');
+    $('roomCount').textContent = '👥 ' + online + '/' + S.teams.length;
     $('roomCode').textContent = room;
     const box = $('roomTeams');
     box.textContent = '';
@@ -392,8 +543,11 @@
   }
   function publish() {
     if (!room || !Net.connected) return;
-    const q = question();
-    const live = phase === 'go' || phase === 'answer';
+    const q = isChoice() ? live : question();
+    const open = phase === 'go' || phase === 'answer';
+    const shown = !open && phase !== 'armed' && reveal;
+    const answered = {};
+    Object.keys(picks).forEach((n) => { answered[n] = true; });
     const teams = {};
     ids().forEach((n) => { const d = team(n); teams[n] = { name: d.name, color: d.color, score: d.score, streak: d.streak }; });
     const winners = {};
@@ -402,8 +556,14 @@
       lang: S.lang, theme: S.theme, phase, goId, startAt, endsAt, turn, turnTeam, turnEndsAt, elapsed, early: S.early,
       locked, teams, winners, round: roundLabel(), played: S.round, fastest: S.fastest,
       // السؤال لا يُرسل إلا بعد إشارة الانطلاق، والجواب لا يُرسل إلا بعد الجولة
-      question: live ? (q ? q.q : '') : (reveal ? reveal.q : ''),
-      answerText: !live && phase !== 'armed' && reveal ? reveal.a : ''
+      mode: S.mode,
+      question: open ? (q ? q.q : '') : (reveal ? reveal.q : ''),
+      answerText: shown ? reveal.a : '',
+      // الخيارات تظهر مع الإشارة، والصحيح منها لا يُرسل إلا بعد الجولة
+      options: isChoice() ? (phase === 'go' && live ? live.options : shown && reveal.options ? reveal.options : null) : null,
+      correct: shown && reveal.options ? reveal.c : -1,
+      picks: shown && reveal.picks ? reveal.picks : null,
+      answered: isChoice() && phase === 'go' ? answered : null
     };
     const json = JSON.stringify(v);
     if (json === lastView) return;
@@ -454,11 +614,10 @@
       b.addEventListener('click', () => { S.theme = id; save(); fillSettings(); render(); });
       th.appendChild(b);
     });
-    $('bank').value = S.questions.map((q) => q.q + (q.a ? ' | ' + q.a : '')).join('\n');
     renderTeams();
   }
   function openSettings() { fillSettings(); $('setSheet').hidden = false; }
-  const LIMITS = { total: [0, 99], seconds: [5, 180], point: [0.1, 1000], penalty: [0, 1000], stealSeconds: [3, 60], lastMult: [1, 3], streakBonus: [0, 100], streakFrom: [2, 20], volume: [0, 100] };
+  const LIMITS = { total: [0, 99], choiceSeconds: [5, 180], seconds: [5, 180], point: [0.1, 1000], penalty: [0, 1000], stealSeconds: [3, 60], lastMult: [1, 3], streakBonus: [0, 100], streakFrom: [2, 20], volume: [0, 100] };
   document.querySelectorAll('[data-k]').forEach((el) => el.addEventListener('change', () => {
     const k = el.dataset.k;
     if (el.type === 'checkbox') S[k] = el.checked;
@@ -467,20 +626,18 @@
       S[k] = isNaN(v) ? defaults[k] : num(Math.max(LIMITS[k][0], Math.min(LIMITS[k][1], v)));
       el.value = S[k];
     }
-    if (k === 'total') S.ties = 0;
+    if (k === 'total') { setRounds(S.total); return; }
     save(); render();
   }));
-  $('bankSave').addEventListener('click', () => {
-    S.questions = $('bank').value.split('\n').map((line) => {
-      const i = line.indexOf('|');
-      return { q: (i < 0 ? line : line.slice(0, i)).trim(), a: i < 0 ? '' : line.slice(i + 1).trim() };
-    }).filter((x) => x.q);
-    S.qi = Math.min(S.qi, Math.max(0, S.questions.length - 1));
-    reveal = null;
+  $('qBtn').addEventListener('click', () => openEditor(S.round - 1));
+  $('roundsMinus').addEventListener('click', () => { setRounds((S.total || 2) - 1 || 1); renderEditor(); });
+  $('roundsPlus').addEventListener('click', () => { setRounds((S.total || slots()) + 1); renderEditor(); });
+  document.querySelectorAll('#editSeg button').forEach((b) => b.addEventListener('click', () => { editMode = b.dataset.mode; renderEditor(); }));
+  document.querySelectorAll('#modeSeg button').forEach((b) => b.addEventListener('click', () => {
+    if (phase !== 'idle') return;
+    S.mode = b.dataset.mode; reveal = null; showAnswer = false;
     save(); render();
-    C.toast(t('saved') + ' · ' + S.questions.length);
-  });
-  $('bankRestart').addEventListener('click', () => { S.qi = 0; reveal = null; save(); render(); C.toast(t('saved')); });
+  }));
   $('addTeam').addEventListener('click', () => { if (S.teams.length < 6) { S.teams.push(newTeam(S.teams.length)); save(); renderTeams(); render(); } });
   document.querySelectorAll('#langSeg button').forEach((b) => b.addEventListener('click', () => {
     // الأسماء الافتراضية تتبع اللغة
@@ -538,7 +695,7 @@
     const mine = room;
     lastView = ''; players = {};
     $('qr').innerHTML = QR.svg(C.url('player.html', room));
-    Net.room(room, 'players').on('value', (s) => { players = s.val() || {}; renderRoom(); renderBoard(); }, Net.denied);
+    Net.room(room, 'players').on('value', (s) => { players = s.val() || {}; renderRoom(); renderBoard(); checkAll(); }, Net.denied);
     Net.room(room, 'host/online').on('value', (s) => { if (mine === room && s.val() === false) announce(); });
     announce();
     render();

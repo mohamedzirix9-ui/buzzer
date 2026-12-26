@@ -19,8 +19,17 @@
     first:['أول من ضغط','Premier à buzzer','First to buzz'], steal:['فرصة سرقة النقطة','Vol de point','Steal chance'], passed:['نُقل الدور','Tour transféré','Turn passed'], random:['انتهى الوقت: اختيار عشوائي','Temps écoulé : tirage','Time up: random pick'],
     noAnswer:['لا إجابة','Sans réponse','No answer'], sec:['ثانية','s','s'], champion:['البطل','Champion','Champion'], draw:['تعادل','Égalité','Draw'],
     report:['صورة النتيجة','Image du résultat','Result image'], newMatch:['مباراة جديدة','Nouvelle partie','New match'], fastest:['أسرع ضغطة','Buzz le plus rapide','Fastest buzz'], rounds:['الجولات','Manches','Rounds'],
-    question:['السؤال','Question','Question'], answer:['الجواب','Réponse','Answer'], show:['أظهر','Voir','Show'], noQuestions:['لا توجد أسئلة. يمكنك قراءتها بصوتك أو إضافتها هنا.','Aucune question. Lisez-les à voix haute ou ajoutez-les ici.','No questions. Read them aloud or add them here.'], addQuestions:['إضافة أسئلة','Ajouter des questions','Add questions'],
-    bank:['بنك الأسئلة','Banque de questions','Question bank'], bankHelp:['سطر لكل سؤال بهذا الشكل: السؤال | الجواب','Une ligne par question : question | réponse','One line per question: question | answer'], bankSave:['حفظ الأسئلة','Enregistrer les questions','Save questions'], saved:['تم الحفظ','Enregistré','Saved'], restart:['من البداية','Depuis le début','From the start'],
+    question:['السؤال','Question','Question'], answer:['الجواب','Réponse','Answer'], show:['أظهر','Voir','Show'], saved:['تم الحفظ','Enregistré','Saved'],
+    modeBuzz:['أسرع إصبع','Buzzer éclair','Fastest finger'], modeChoice:['اختر الجواب','Choix multiple','Pick the answer'],
+    questions:['الأسئلة والأجوبة','Questions et réponses','Questions & answers'], editQ:['تعديل','Modifier','Edit'], done:['تم','Terminé','Done'],
+    roundsCount:['عدد الجولات والأسئلة','Manches et questions','Rounds & questions'], qPh:['اكتب السؤال','Écrivez la question','Type the question'], aPh:['اكتب الجواب','Écrivez la réponse','Type the answer'], optPh:['الاختيار','Choix','Option'],
+    markCorrect:['المس الحرف لتحديد الجواب الصحيح','Touchez la lettre de la bonne réponse','Tap the letter of the correct answer'],
+    noQForRound:['لا يوجد سؤال لهذه الجولة. اقرأه بصوتك أو أضفه.','Aucune question pour cette manche. Lisez-la ou ajoutez-la.','No question for this round. Read it aloud or add it.'],
+    noQChoice:['أكمل سؤال هذه الجولة واختياراته أولاً.','Complétez d’abord la question et ses choix.','Fill in this round’s question and options first.'],
+    needQ:['أكمل سؤال الجولة','Complétez la question de la manche','Complete the question for round'],
+    answered:['أجاب','Réponses','Answered'], revealNow:['أظهر الجواب الآن','Montrer la réponse','Reveal now'], nobody:['لم يصب أحد','Personne n’a trouvé','Nobody got it'],
+    youRight:['إجابة صحيحة!','Bonne réponse !','Correct!'], youWrong:['إجابة خاطئة','Mauvaise réponse','Wrong answer'], youNone:['لم تُجب','Pas de réponse','No answer'], picked:['تم اختيارك','Choix envoyé','Answer sent'],
+    choiceSec:['مدة طور «اختر الجواب» (ثانية)','Durée du choix multiple (s)','Pick-the-answer time (s)'], lobby:['امسحوا الرمز وانضموا','Scannez et rejoignez','Scan and join'],
     settings:['الإعدادات','Réglages','Settings'], history:['سجل الجولات','Historique','History'], empty:['لا توجد جولات بعد','Aucune manche','No rounds yet'],
     look:['اللغة والمظهر','Langue et thème','Language & theme'], timerRounds:['الوقت والجولات','Chrono et manches','Timer & rounds'], rules:['النقاط والقواعد','Points et règles','Points & rules'], soundScreen:['الصوت والشاشة','Son et écran','Sound & screen'],
     totalRounds:['عدد الجولات (0 = مفتوح)','Nombre de manches (0 = libre)','Total rounds (0 = open)'], timerOn:['مؤقت للضغط','Chrono pour buzzer','Buzz timer'], seconds:['مدته بالثواني','Durée (s)','Seconds'],
@@ -62,13 +71,14 @@
     return e;
   };
   const P = {
-    bell:'<path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 8H4c0-1 2-2 2-8M10 21h4"/>', gear:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+    edit:'<path d="M4 20h4L19 9l-4-4L4 16zM13.500 6.500l4 4"/>', bell:'<path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 8H4c0-1 2-2 2-8M10 21h4"/>', gear:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
     history:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/>', qr:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 20h1"/>',
     undo:'<path d="M9 14 4 9l5-5M20 20v-7a4 4 0 0 0-4-4H4"/>', check:'<path d="m4 12 5 5L20 6"/>', x:'<path d="M6 6l12 12M18 6 6 18"/>', play:'<path d="M7 4v16l13-8z"/>',
     tv:'<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/>', phone:'<rect x="7" y="2" width="10" height="20" rx="3"/><path d="M11 18h2"/>', users:'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3 3 0 0 1 0 6M18 14c2 1 3 3 3 6"/>',
     clap:'<path d="M8 13 5.500 9a1.400 1.400 0 0 1 2.400-1.400L11 12 7.500 6.500A1.400 1.400 0 0 1 10 5l4 6-2-3.500A1.400 1.400 0 0 1 14.400 6L18 12c2 4 1 7-2 9s-7 1-9-2l-3-4.500a1.400 1.400 0 0 1 2.300-1.500L8 15M18 3l-1 2M21 6l-2 1"/>',
     drum:'<ellipse cx="12" cy="11" rx="8" ry="3"/><path d="M4 11v6c0 1.700 3.600 3 8 3s8-1.300 8-3v-6M3 3l7 6M21 3l-7 6"/>', share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 11 6-4M9 13l6 4"/>'
   };
+  C.letters = () => (C.lang === 'ar' ? ['أ', 'ب', 'ج', 'د'] : ['A', 'B', 'C', 'D']);
   C.icon = (n) => '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + P[n] + '</svg>';
   C.icons = (root) => (root || document).querySelectorAll('[data-i]').forEach((el) => { el.insertAdjacentHTML('afterbegin', C.icon(el.dataset.i)); el.removeAttribute('data-i'); });
 

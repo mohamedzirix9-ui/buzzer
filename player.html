@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>جرس المسابقات</title>
-<link rel="stylesheet" href="app.css?v=3">
+<link rel="stylesheet" href="app.css?v=4">
 <style>
 html,body{height:100dvh;overflow:hidden;user-select:none;-webkit-user-select:none}
 body{display:flex;flex-direction:column;gap:10px;padding:10px}
@@ -19,6 +19,12 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
 #buzz:disabled{opacity:.45}#buzz.win{opacity:1;box-shadow:0 0 0 6px #fff inset,0 0 50px rgba(255,255,255,.4)}
 #main{font-size:2.5rem;font-weight:900;line-height:1.25}#sub{font-size:1.05rem;font-weight:800}
 #change{font-weight:800;color:var(--muted);text-decoration:underline;font-size:.8rem}
+#opts{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
+#opts button{flex:1;min-height:0;border-radius:22px;color:#fff;display:flex;align-items:center;gap:14px;padding:8px 16px;font-weight:900;font-size:1.25rem;text-align:start}
+#opts button i{font-style:normal;width:44px;height:44px;border-radius:14px;background:rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+#opts button:disabled{opacity:.35}#opts button.sel,#opts button.good{opacity:1;box-shadow:0 0 0 5px #fff inset}
+#opts button.bad{opacity:1;filter:grayscale(.6)}
+#msg{text-align:center;font-weight:900;font-size:1.2rem}
 #picker{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;justify-content:center}
 #picker h1{text-align:center;font-size:1.5rem}
 #picker button{min-height:72px;border-radius:22px;color:#fff;font-weight:900;font-size:1.3rem}
@@ -30,14 +36,15 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
   <div id="q"></div>
   <div id="picker" hidden></div>
   <button id="buzz" type="button" disabled hidden><span id="main"></span><span id="sub"></span></button>
+  <div id="opts" hidden></div>
   <button id="change" hidden></button>
 <script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-database-compat.js"></script>
 <script src="firebase-config.js"></script>
-<script src="net.js?v=3"></script>
-<script src="sounds.js?v=3"></script>
-<script src="common.js?v=3"></script>
-<script src="qr.js?v=3"></script>
+<script src="net.js?v=4"></script>
+<script src="sounds.js?v=4"></script>
+<script src="common.js?v=4"></script>
+<script src="qr.js?v=4"></script>
 <script>
 (function () {
   'use strict';
@@ -50,6 +57,8 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
   if (!myId) { myId = Math.random().toString(36).slice(2, 10); try { sessionStorage.setItem('pid', myId); } catch (e) {} }
   const btn = $('buzz');
   let view = null, players = {}, hostOnline = false, joined = false, joining = false;
+  let choice = null, choiceKey = '';
+  try { choice = JSON.parse(sessionStorage.getItem('choice-' + room) || 'null'); } catch (e) {}
   let goId = null, goPerf = 0, sentId = null, earlyId = null, armTimer = null, buzzedKey = '';
 
   const save = () => { try { sessionStorage.setItem('team-' + room, team); } catch (e) {} };
@@ -85,6 +94,45 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
     btn.disabled = !enabled; btn.classList.toggle('win', !!win);
   }
 
+  // أزرار طور «اختر الجواب»
+  function renderChoice(problem) {
+    const options = view && view.options;
+    const playing = options && view.phase === 'go' && goPerf;
+    const result = options && view.correct >= 0;
+    const on = !!(team && joined && !problem && (playing || result));
+    $('opts').hidden = !on;
+    if (!on) { choiceKey = ''; return false; }
+    btn.hidden = true;
+    const mine = result ? (view.picks && view.picks[team] !== undefined && view.picks[team] !== null ? view.picks[team] : -1) : (choice && choice.go === view.goId ? choice.c : -1);
+    const key = [view.goId, view.correct, mine, options.join('|'), C.lang].join('#');
+    if (key === choiceKey) return true;
+    choiceKey = key;
+    const box = $('opts');
+    box.textContent = '';
+    const msg = C.el('div', null, result ? C.t(mine === view.correct ? 'youRight' : mine < 0 ? 'youNone' : 'youWrong') : mine >= 0 ? C.t('picked') : '');
+    msg.id = 'msg';
+    box.appendChild(msg);
+    const letters = C.letters();
+    options.forEach((text, k) => {
+      const b = C.el('button', 'o' + k + (result ? (k === view.correct ? ' good' : k === mine ? ' bad' : '') : k === mine ? ' sel' : ''));
+      b.dataset.k = k;
+      const s = C.el('span', '', text); s.dir = 'auto';
+      b.append(C.el('i', '', result && k === view.correct ? '✓' : letters[k]), s);
+      b.disabled = result || mine >= 0;
+      b.addEventListener('click', () => {
+        if (!Net.connected || (choice && choice.go === view.goId)) return;
+        choice = { go: view.goId, c: k };
+        try { sessionStorage.setItem('choice-' + room, JSON.stringify(choice)); } catch (e) {}
+        C.audio();
+        Net.room(room, 'answers/' + view.goId + '/' + team).set({ c: k, r: Math.round(performance.now() - goPerf) / 1000 }).catch(Net.denied);
+        if (navigator.vibrate) navigator.vibrate(30);
+        render();
+      });
+      box.appendChild(b);
+    });
+    return true;
+  }
+
   function render() {
     C.setLang((view && view.lang) || C.lang);
     if (view) document.body.dataset.theme = view.theme || '';
@@ -106,6 +154,7 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
     const picking = !team;
     $('picker').hidden = !picking;
     btn.hidden = picking;
+    if (picking) $('opts').hidden = true;
     $('change').hidden = picking;
     $('change').textContent = C.t('changeTeam');
     if (picking) {
@@ -125,7 +174,9 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
       return;
     }
     btn.style.backgroundColor = me ? me.color : '#475569';
-    $('q').textContent = view ? (view.question || '') + (view.answerText ? '\n✅ ' + view.answerText : '') : '';
+    $('q').textContent = view ? (view.question || '') + (view.answerText && !view.options ? '\n✅ ' + view.answerText : '') : '';
+    $('q').dir = 'auto';
+    if (renderChoice(problem)) return;
     if (problem || !joined || !view) { show(C.t('wait'), problem, false); return; }
 
     const round = view.round || '';
@@ -141,7 +192,8 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
           render();
         }, Math.max(0, view.startAt - Net.now()));
       }
-      if (locked || earlyId === goId) show('🚫', C.t('lockedOut'), false);
+      if (view.mode === 'choice') show(C.t('getReady'), round, false);
+      else if (locked || earlyId === goId) show('🚫', C.t('lockedOut'), false);
       else if (sentId === goId) show(C.t('sent'), round, false);
       else if (goPerf) show(C.t('go'), view.turn === 'steal' ? C.t('steal') : round, true);
       else show(C.t('getReady'), view.early ? C.t('dontPress') : round, !!view.early);
