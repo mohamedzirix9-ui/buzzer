@@ -8,7 +8,7 @@
 
   let S = null;
   try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
-  const defaults = { lang: C.lang, theme: 'classic', teams: null, total: 5, round: 1, ties: 0, timerOn: true, seconds: 15, autoTie: true, autoRandom: true, point: 1, deduct: false, penalty: 1, allowNeg: true, steal: true, stealSeconds: 5, early: true, reveal: true, lastMult: 1, multPen: false, streakBonus: 0, streakFrom: 3, sound: true, volume: 90, awake: true, mult: 1, history: [], questions: [], quiz: [], mode: 'buzz', choiceSeconds: 20, fastest: null, champion: null };
+  const defaults = { lang: C.lang, theme: 'classic', teams: null, total: 5, round: 1, ties: 0, timerOn: true, seconds: 15, autoTie: true, autoRandom: true, point: 1, deduct: false, penalty: 1, allowNeg: true, steal: true, stealSeconds: 5, early: true, reveal: true, lastMult: 1, multPen: false, streakBonus: 0, streakFrom: 3, sound: true, volume: 90, awake: true, mult: 1, history: [], questions: [], quiz: [], mode: 'buzz', choiceSeconds: 20, sets: [], setId: null, fastest: null, champion: null };
   if (!S) {
     S = Object.assign({}, defaults);
     // استرجاع أسماء وألوان الفرق من النسخة السابقة
@@ -29,7 +29,13 @@
   let picks = {}, live = null, allTimer = null, editMode = S.mode;
   let room = '', players = {}, lastView = '';
 
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+  // المجموعة المفتوحة تتحدث تلقائياً مع كل تعديل
+  const snapshot = () => JSON.parse(JSON.stringify({ questions: S.questions, quiz: S.quiz, total: Math.max(0, S.total - S.ties) }));
+  const save = () => {
+    const cur = S.setId && S.sets.find((x) => x.id === S.setId);
+    if (cur) Object.assign(cur, snapshot());
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { C.toast(t('saveFail')); }
+  };
   const team = (n) => S.teams[n - 1];
   const ids = () => S.teams.map((_, i) => i + 1);
   const eligible = () => ids().filter((n) => !locked[n]);
@@ -446,6 +452,7 @@
   function renderEditor() {
     document.querySelectorAll('#editSeg button').forEach((b) => b.classList.toggle('on', b.dataset.mode === editMode));
     $('roundsVal').textContent = S.total || '∞';
+    renderSets();
     const box = $('qList');
     box.textContent = '';
     const letters = C.letters();
@@ -478,6 +485,100 @@
       box.appendChild(card);
     }
   }
+  // ---------- مجموعات الأسئلة المحفوظة ----------
+  const newId = () => 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const hasContent = () => S.questions.concat(S.quiz).some((x) => x && (x.q || '').trim());
+  const autoName = () => t('setWord') + ' ' + (S.sets.length + 1);
+  const matchRunning = () => phase !== 'idle' && phase !== 'champion';
+  // لا يضيع شيء: الأسئلة غير المحفوظة تُحفظ قبل فتح غيرها
+  function keepCurrent() {
+    if (S.setId || !hasContent()) { save(); return; }
+    const set = Object.assign({ id: newId(), name: autoName() }, snapshot());
+    S.sets.push(set); S.setId = set.id;
+    save();
+  }
+  function useSet(set) {
+    resetMatch();
+    undo = null; showAnswer = false;
+    const copy = JSON.parse(JSON.stringify(set || { questions: [], quiz: [], total: 5 }));
+    S.questions = copy.questions; S.quiz = copy.quiz; S.total = copy.total;
+    S.setId = set ? set.id : null;
+    save(); render(); renderEditor();
+  }
+  function renderSets() {
+    const cur = S.sets.find((x) => x.id === S.setId);
+    $('setName').value = cur ? cur.name : '';
+    $('setCount').textContent = '(' + S.sets.length + ')';
+    const list = $('setList');
+    list.textContent = '';
+    S.sets.forEach((set) => {
+      const r = C.el('div', 'setitem' + (set.id === S.setId ? ' on' : ''));
+      const name = C.el('span', 'n', set.name);
+      name.dir = 'auto';
+      const count = set.questions.concat(set.quiz).filter((x) => x && (x.q || '').trim()).length;
+      name.appendChild(C.el('small', 'muted', ' · ' + count + ' ' + t('question')));
+      const open = C.el('button', 'chip', t(set.id === S.setId ? 'opened' : 'openSet'));
+      open.disabled = set.id === S.setId;
+      open.addEventListener('click', () => {
+        if (matchRunning()) { C.toast(t('endRound')); return; }
+        if (!confirm(t('loadSure'))) return;
+        keepCurrent(); useSet(set);
+      });
+      const del = C.el('button', 'chip', '🗑');
+      del.setAttribute('aria-label', t('remove'));
+      del.addEventListener('click', () => {
+        if (!confirm(t('delSure') + ' ' + set.name)) return;
+        S.sets = S.sets.filter((x) => x.id !== set.id);
+        if (S.setId === set.id) S.setId = null;
+        save(); renderSets();
+      });
+      r.append(name, open, del);
+      list.appendChild(r);
+    });
+  }
+  function saveSet() {
+    const typed = $('setName').value.trim();
+    let cur = S.sets.find((x) => x.id === S.setId);
+    if (!cur) {
+      if (!hasContent()) { C.toast(t('nothing')); return; }
+      cur = { id: newId(), name: typed || autoName() };
+      S.sets.push(cur); S.setId = cur.id;
+    } else if (typed) cur.name = typed;
+    save(); renderSets();
+    C.toast(t('saved') + ' · ' + cur.name);
+  }
+  function newSet() {
+    if (matchRunning()) { C.toast(t('endRound')); return; }
+    if (!confirm(t('newSetSure'))) return;
+    keepCurrent(); useSet(null);
+  }
+  function exportSets() {
+    keepCurrent(); renderSets();
+    if (!S.sets.length) { C.toast(t('nothing')); return; }
+    const a = C.el('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({ sets: S.sets })], { type: 'application/json' }));
+    a.download = 'quiz-questions.json';
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  function importSets(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const str = (v) => (typeof v === 'string' ? v : '');
+        const sets = JSON.parse(reader.result).sets.map((x) => ({
+          id: newId(), name: str(x.name) || autoName(),
+          total: Math.max(0, Math.min(99, parseInt(x.total, 10) || 0)),
+          questions: (x.questions || []).map((q) => (q ? { q: str(q.q), a: str(q.a) } : null)),
+          quiz: (x.quiz || []).map((q) => (q ? { q: str(q.q), o: [0, 1, 2, 3].map((k) => str((q.o || [])[k])), c: q.c >= 0 && q.c < 4 ? Number(q.c) : -1 } : null))
+        }));
+        S.sets = S.sets.concat(sets);
+        save(); renderSets();
+        C.toast(t('saved') + ' · ' + sets.length);
+      } catch (e) { C.toast(t('badFile')); }
+    };
+    reader.readAsText(file);
+  }
+
   function openEditor(focus) {
     editMode = S.mode;
     renderEditor();
@@ -629,6 +730,11 @@
     if (k === 'total') { setRounds(S.total); return; }
     save(); render();
   }));
+  $('setSave').addEventListener('click', saveSet);
+  $('setNew').addEventListener('click', newSet);
+  $('setExport').addEventListener('click', exportSets);
+  $('setImport').addEventListener('click', () => $('setFile').click());
+  $('setFile').addEventListener('change', () => { if ($('setFile').files[0]) importSets($('setFile').files[0]); $('setFile').value = ''; });
   $('qBtn').addEventListener('click', () => openEditor(S.round - 1));
   $('roundsMinus').addEventListener('click', () => { setRounds((S.total || 2) - 1 || 1); renderEditor(); });
   $('roundsPlus').addEventListener('click', () => { setRounds((S.total || slots()) + 1); renderEditor(); });

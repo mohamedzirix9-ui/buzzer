@@ -49,6 +49,11 @@ textarea.qin{min-height:64px}
 .optrow{display:flex;gap:8px;align-items:center}
 .pick{width:46px;height:46px;border-radius:14px;flex-shrink:0;font-weight:900;font-size:1.1rem;color:#fff;opacity:.6}.pick.on{opacity:1;box-shadow:0 0 0 3px #fff inset}
 .stepper{display:flex;align-items:center;gap:12px}.stepper b{font-size:1.5rem;min-width:36px;text-align:center}
+#setsBox{flex-shrink:0}#setsBox summary{font-weight:900;color:var(--accent);cursor:pointer}
+#setsBox[open]{display:flex;flex-direction:column;gap:8px}#setList{display:flex;flex-direction:column;gap:6px}
+.setitem{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:8px}.setitem.on{border-color:var(--accent)}
+.setitem .n{flex:1;min-width:0;font-weight:800;overflow-wrap:anywhere}
+#setNew{width:100%}
 .teamstat{display:flex;justify-content:space-between;font-weight:800;padding:6px 0}
 </style>
 </head>
@@ -92,6 +97,14 @@ textarea.qin{min-height:64px}
   <header><h2 data-t="questions"></h2><button class="icon-btn" data-close data-i="x"></button></header>
   <div class="body">
     <div class="seg" id="editSeg"><button data-mode="buzz">⚡ <span data-t="modeBuzz"></span></button><button data-mode="choice">🔠 <span data-t="modeChoice"></span></button></div>
+    <details class="card" id="setsBox">
+      <summary>📁 <span data-t="sets"></span> <span id="setCount"></span></summary>
+      <div class="optrow"><input class="field" id="setName" maxlength="30" dir="auto"><button class="btn primary" id="setSave" data-t="save"></button></div>
+      <div id="setList"></div>
+      <button class="btn" id="setNew" data-t="newSet"></button>
+      <div class="cols"><button class="btn" id="setExport" data-t="exportSets"></button><button class="btn" id="setImport" data-t="importSets"></button></div>
+      <input type="file" id="setFile" accept=".json,application/json" hidden>
+    </details>
     <div class="card setrow"><span data-t="roundsCount"></span><span class="stepper"><button class="icon-btn" id="roundsMinus">−</button><b id="roundsVal"></b><button class="icon-btn" id="roundsPlus">+</button></span></div>
     <div id="qList"></div>
     <button class="btn primary" data-close data-t="done"></button>
@@ -142,8 +155,8 @@ textarea.qin{min-height:64px}
 <script src="firebase-config.js"></script>
 <script src="net.js?v=4"></script>
 <script src="sounds.js?v=4"></script>
-<script src="common.js?v=4"></script>
+<script src="common.js?v=5"></script>
 <script src="qr.js?v=4"></script>
-<script src="host.js?v=4"></script>
+<script src="host.js?v=5"></script>
 </body>
 </html>
