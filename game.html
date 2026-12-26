@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+    <script>if (/[?&]host=1/.test(location.search)) location.replace("host.html");</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>جرس المسابقات الاحترافي</title>
@@ -1058,6 +1059,45 @@
         .room-code { font-size: 2.6rem; font-weight: 900; text-align: center; letter-spacing: 6px; direction: ltr; color: var(--accent); user-select: text; }
         html[dir="rtl"] .room-chip { right: auto; left: 10px; }
         .is-host .buzzer-btn { pointer-events: none; }
+
+        .side-dock { gap: 8px; align-items: flex-end; }
+        .side-dock.open { z-index: 36; }
+        .side-dock .dock-items { gap: 8px; align-items: flex-end; }
+        .dock-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: auto; min-width: 48px; height: 48px; border-radius: 16px; border: 1px solid rgba(255,255,255,.22); box-shadow: 0 6px 16px rgba(0,0,0,.35); font-family: inherit; }
+        .dock-items .dock-btn { justify-content: flex-start; min-width: 118px; padding: 0 14px; font-size: .85rem; font-weight: 800; }
+        .dock-btn.d-applause { background: linear-gradient(135deg,#f59e0b,#b45309); }
+        .dock-btn.d-correct { background: linear-gradient(135deg,#10b981,#047857); }
+        .dock-btn.d-wrong { background: linear-gradient(135deg,#ef4444,#991b1b); }
+        .dock-btn.d-drum { background: linear-gradient(135deg,#8b5cf6,#5b21b6); }
+        .dock-btn.d-history, .dock-main { background: rgba(9,14,26,.94); }
+
+        /* مظهر الإعدادات */
+        #settingsModal .modal-sheet { max-height: 92dvh; height: 92dvh; }
+        #settingsModal .modal-header h3 { font-size: 1.25rem; }
+        .tabs-bar { gap: 2px; margin: 0 12px 10px; padding: 4px; border: 1px solid var(--border-subtle); border-radius: 16px; background: rgba(0,0,0,.25); }
+        .tab-btn { background: transparent; min-height: 44px; line-height: 1.25; font-size: .72rem; }
+        .modal-body { gap: 14px; }
+        .tab-panel { gap: 14px; }
+        .setting-card { border-radius: 20px; padding: 16px; flex-shrink: 0; }
+        .setting-heading { font-size: .9rem; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,.08); }
+        .row { min-height: 44px; gap: 12px; }
+        .row-label { line-height: 1.45; }
+        input[type="text"], input[type="number"], select { border-radius: 12px; padding: 10px 12px; min-height: 42px; }
+        input[type="text"]:focus, input[type="number"]:focus, select:focus { border-color: var(--accent); }
+        input[type="checkbox"] { appearance: none; -webkit-appearance: none; flex-shrink: 0; width: 48px; height: 28px; border-radius: 99px; background: #475569; position: relative; transition: background .2s; }
+        input[type="checkbox"]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .2s; }
+        input[type="checkbox"]:checked { background: #10b981; }
+        input[type="checkbox"]:checked::after { transform: translateX(20px); }
+        input[type="color"] { width: 34px; height: 34px; padding: 0; }
+        input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+        input[type="color"]::-webkit-color-swatch { border-radius: 50%; border: 2px solid rgba(255,255,255,.5); }
+        .color-dots { gap: 8px; }
+        .color-dot { width: 28px; height: 28px; }
+        .chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; }
+        .chip { min-height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; line-height: 1.25; }
+        #themeChips { grid-template-columns: 1fr 1fr; margin-top: 0; }
+        .swatch { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.7); flex-shrink: 0; }
+        #settingsModal .setting-card:first-child .row:has(.color-dots), #tabTeams .row:has(.color-dots) { flex-wrap: wrap; }
     </style>
 </head>
 <body>
@@ -1141,12 +1181,13 @@
             </button>
             <div id="sideDock" class="side-dock">
                 <div class="dock-items">
-                    <button type="button" class="dock-btn" data-sfx="applause" aria-label="Applause">👏</button>
-                    <button type="button" class="dock-btn" data-sfx="buzz" aria-label="Wrong buzzer">❌</button>
-                    <button type="button" class="dock-btn" data-sfx="drum" aria-label="Drum roll">🥁</button>
-                    <button type="button" class="dock-btn" id="historyBtn" aria-label="History">📋</button>
+                    <button type="button" class="dock-btn d-applause" data-sfx="applause"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 13.5 5.6 10.2a1.4 1.4 0 0 1 2.4-1.4l2.3 3.6-3.8-6a1.4 1.4 0 0 1 2.4-1.5l3.8 6-2.3-4a1.4 1.4 0 0 1 2.4-1.4l3.4 5.6c2.3 3.8 1.4 7.6-1.6 9.4-3.2 2-6.800 1.200-8.900-2.100L3.400 14.600a1.400 1.400 0 0 1 2.300-1.500l2 2.700"/><path d="M17.500 3.500l.8-1.8M20 6l1.8-.8"/></svg><span data-i18n="dock_applause"></span></button>
+                    <button type="button" class="dock-btn d-correct" data-sfx="correct"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.500" stroke-width="3"/></svg><span data-i18n="dock_correct"></span></button>
+                    <button type="button" class="dock-btn d-wrong" data-sfx="wrong"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke-width="3"/></svg><span data-i18n="dock_wrong"></span></button>
+                    <button type="button" class="dock-btn d-drum" data-sfx="drum"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="11" rx="8" ry="3"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.300 8-3v-6M8 13.800v5.800M16 13.800v5.800M3 3l7 6M21 3l-7 6"/></svg><span data-i18n="dock_drum"></span></button>
+                    <button type="button" class="dock-btn d-history" id="historyBtn"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.700L3 8M3 3v5h5M12 7v5l3 2"/></svg><span data-i18n="dock_history"></span></button>
                 </div>
-                <button type="button" class="dock-btn" id="dockToggle" aria-label="Referee tools">🎛️</button>
+                <button type="button" class="dock-btn dock-main" id="dockToggle" aria-label="Referee tools"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
             </div>
         </section>
     </main>
@@ -1230,14 +1271,14 @@
     <div id="roomModal" class="modal-overlay">
         <div class="modal-sheet">
             <div class="sheet-handle"></div>
-            <div class="modal-header"><h3>غرفة اللعب</h3><button id="closeRoomBtn" type="button" class="bar-btn" style="width:32px;height:32px;padding:0;">✕</button></div>
+            <div class="modal-header"><h3 data-i18n="roomTitle"></h3><button id="closeRoomBtn" type="button" class="bar-btn" style="width:32px;height:32px;padding:0;">✕</button></div>
             <div class="modal-body">
                 <div id="roomCode" class="room-code"></div>
                 <div id="roomStatus" class="hint-text" style="text-align:center"></div>
-                <button type="button" class="save-btn" data-invite="1" style="flex:none;background:#38bdf8">📤 إرسال رابط الفريق الأول</button>
-                <button type="button" class="save-btn" data-invite="2" style="flex:none;background:#fb7185">📤 إرسال رابط الفريق الثاني</button>
+                <button type="button" class="save-btn" data-invite="1" style="flex:none;background:#38bdf8"><span data-i18n="invite1"></span></button>
+                <button type="button" class="save-btn" data-invite="2" style="flex:none;background:#fb7185"><span data-i18n="invite2"></span></button>
                 <div id="inviteLink" class="hint-text" style="user-select:text;direction:ltr;word-break:break-all"></div>
-                <button type="button" id="newRoomBtn" class="danger-btn">غرفة جديدة (رمز آخر)</button>
+                <button type="button" id="newRoomBtn" class="danger-btn" data-i18n="newRoom"></button>
             </div>
         </div>
     </div>
@@ -1499,6 +1540,7 @@
         </div>
     </div>
 
+    <script src="sounds.js?v=2"></script>
     <script>
         (function () {
             'use strict';
@@ -1507,6 +1549,18 @@
 
             const I18N = {
                 ar: {
+                    dock_applause: 'تصفيق',
+                    dock_correct: 'صح',
+                    dock_wrong: 'خطأ',
+                    dock_drum: 'طبول',
+                    dock_history: 'السجل',
+                    roomTitle: 'غرفة اللعب',
+                    invite1: 'إرسال رابط الفريق الأول',
+                    invite2: 'إرسال رابط الفريق الثاني',
+                    newRoom: 'غرفة جديدة (رمز آخر)',
+                    connected: 'متصل',
+                    notConnected: 'غير متصل',
+                    connecting: 'جارٍ الاتصال…',
                     stealBadge: 'فرصة سرقة النقطة!',
                     stealMeta: 'أجب قبل انتهاء الوقت',
                     stealFail: 'فشلت السرقة',
@@ -1609,6 +1663,18 @@
                     slow: 'بطيء'
                 },
                 fr: {
+                    dock_applause: 'Bravo',
+                    dock_correct: 'Juste',
+                    dock_wrong: 'Faux',
+                    dock_drum: 'Tambour',
+                    dock_history: 'Historique',
+                    roomTitle: 'Salle de jeu',
+                    invite1: 'Envoyer le lien de l’équipe 1',
+                    invite2: 'Envoyer le lien de l’équipe 2',
+                    newRoom: 'Nouvelle salle (autre code)',
+                    connected: 'connectée',
+                    notConnected: 'non connectée',
+                    connecting: 'Connexion…',
                     stealBadge: 'Vol de point !',
                     stealMeta: 'Répondez avant la fin du temps',
                     stealFail: 'Vol raté',
@@ -1711,6 +1777,18 @@
                     slow: 'Lent'
                 },
                 en: {
+                    dock_applause: 'Applause',
+                    dock_correct: 'Right',
+                    dock_wrong: 'Wrong',
+                    dock_drum: 'Drums',
+                    dock_history: 'History',
+                    roomTitle: 'Game room',
+                    invite1: 'Send team 1 link',
+                    invite2: 'Send team 2 link',
+                    newRoom: 'New room (new code)',
+                    connected: 'connected',
+                    notConnected: 'not connected',
+                    connecting: 'Connecting…',
                     stealBadge: 'Steal chance!',
                     stealMeta: 'Answer before time runs out',
                     stealFail: 'Steal failed',
@@ -1815,25 +1893,25 @@
             };
 
             const BUZZER_TONES = [
-                { id: 'classic', name: 'كلاسيكي' },
-                { id: 'sports', name: 'جرس رياضي' },
-                { id: 'laser', name: 'ليزر' },
-                { id: 'horn', name: 'بوق' },
-                { id: 'chime', name: 'نغمة سريعة' },
-                { id: 'whistle', name: 'صفارة' },
-                { id: 'metal', name: 'أجراس معدنية' },
-                { id: 'digital', name: 'تنبيه إلكتروني' },
-                { id: 'deep', name: 'رنين عميق' },
-                { id: 'victory', name: 'نغمة نصر' }
+                { id: 'classic', name: 'كلاسيكي', fr: 'Classique', en: 'Classic' },
+                { id: 'sports', name: 'جرس رياضي', fr: 'Cloche sportive', en: 'Sports bell' },
+                { id: 'laser', name: 'ليزر', fr: 'Laser', en: 'Laser' },
+                { id: 'horn', name: 'بوق', fr: 'Klaxon', en: 'Horn' },
+                { id: 'chime', name: 'نغمة سريعة', fr: 'Carillon', en: 'Chime' },
+                { id: 'whistle', name: 'صفارة', fr: 'Sifflet', en: 'Whistle' },
+                { id: 'metal', name: 'أجراس معدنية', fr: 'Cloches métalliques', en: 'Metal bells' },
+                { id: 'digital', name: 'تنبيه إلكتروني', fr: 'Bip électronique', en: 'Digital beep' },
+                { id: 'deep', name: 'رنين عميق', fr: 'Son grave', en: 'Deep ring' },
+                { id: 'victory', name: 'نغمة نصر', fr: 'Victoire', en: 'Victory' }
             ];
 
             const TIMER_TONES = [
-                { id: 't_alarm', name: 'منبه كلاسيكي' },
-                { id: 't_buzzer', name: 'جرس نهاية الوقت' },
-                { id: 't_siren', name: 'صفارة إنذار' },
-                { id: 't_gong', name: 'جرس صيني عميق' },
-                { id: 't_double', name: 'رنين مزدوج' },
-                { id: 't_beep', name: 'تنبيه رقمي سريع' }
+                { id: 't_alarm', name: 'منبه كلاسيكي', fr: 'Réveil', en: 'Alarm' },
+                { id: 't_buzzer', name: 'جرس نهاية الوقت', fr: 'Fin du temps', en: 'Time buzzer' },
+                { id: 't_siren', name: 'صفارة إنذار', fr: 'Sirène', en: 'Siren' },
+                { id: 't_gong', name: 'جرس صيني عميق', fr: 'Gong', en: 'Gong' },
+                { id: 't_double', name: 'رنين مزدوج', fr: 'Double sonnerie', en: 'Double ring' },
+                { id: 't_beep', name: 'تنبيه رقمي سريع', fr: 'Bips rapides', en: 'Quick beeps' }
             ];
 
             const POINT_PRESETS = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 5, 10];
@@ -1851,16 +1929,16 @@
                 { val: 1.15, labelKey: 'slow' }
             ];
             const ANIM_STYLES = [
-                { id: 'anim-bounce', name: 'ارتداد سينمائي' },
-                { id: 'anim-zoom', name: 'انفجار ضوئي وتكبير' },
-                { id: 'anim-flip', name: 'انقلاب ثلاثي الأبعاد' },
-                { id: 'anim-slide', name: 'انزلاق درامي' }
+                { id: 'anim-bounce', name: 'ارتداد سينمائي', fr: 'Rebond', en: 'Bounce' },
+                { id: 'anim-zoom', name: 'انفجار ضوئي وتكبير', fr: 'Zoom lumineux', en: 'Light zoom' },
+                { id: 'anim-flip', name: 'انقلاب ثلاثي الأبعاد', fr: 'Retournement 3D', en: '3D flip' },
+                { id: 'anim-slide', name: 'انزلاق درامي', fr: 'Glissement', en: 'Slide' }
             ];
             const SHAPES = [
-                { id: 'shape-fullscreen', name: 'ملء الشاشة' },
-                { id: 'shape-circle', name: 'دائري كبير' },
-                { id: 'shape-rounded', name: 'زوايا ناعمة' },
-                { id: 'shape-square', name: 'مربع' }
+                { id: 'shape-fullscreen', name: 'ملء الشاشة', fr: 'Plein écran', en: 'Full screen' },
+                { id: 'shape-circle', name: 'دائري كبير', fr: 'Grand rond', en: 'Big circle' },
+                { id: 'shape-rounded', name: 'زوايا ناعمة', fr: 'Coins arrondis', en: 'Rounded' },
+                { id: 'shape-square', name: 'مربع', fr: 'Carré', en: 'Square' }
             ];
 
             const defaults = {
@@ -1985,7 +2063,34 @@
                 return state.penaltySameAsStep ? cleanNum(state.pointStep) : cleanNum(state.penaltyValue);
             }
 
+            function label(item) { return state.lang === 'ar' ? item.name : item[state.lang] || item.name; }
+            // إعادة تسمية كل ما بُني داخل الإعدادات دون فقدان ما لم يُحفظ بعد
+            function relabelSettings() {
+                const byId = (list, id) => list.find((x) => x.id === id);
+                [['inTone1', BUZZER_TONES], ['inTone2', BUZZER_TONES], ['inTimerTone', TIMER_TONES]].forEach(([id, list]) => {
+                    Array.from($(id).options).forEach((o) => { o.textContent = label(byId(list, o.value)); });
+                });
+                document.querySelectorAll('#shapeChips .chip').forEach((c) => { c.textContent = label(byId(SHAPES, c.dataset.shape)); });
+                document.querySelectorAll('#animChips .chip').forEach((c) => { c.textContent = label(byId(ANIM_STYLES, c.dataset.anim)); });
+                document.querySelectorAll('#themeChips .chip').forEach((c) => { c.lastChild.textContent = t('th_' + c.dataset.theme); });
+                const open = document.querySelector('#roundChips .chip');
+                if (open) open.textContent = t('open');
+                document.querySelectorAll('#speedChips .chip').forEach((c, i) => { c.textContent = t(SPEED_PRESETS[i].labelKey); });
+                const same = document.querySelector('#penaltyChips .chip');
+                if (same) same.textContent = t('sameAsStep');
+                renderDeviceStatus();
+            }
+            // الأسماء الافتراضية تتبع اللغة، وما كتبه المستخدم يبقى كما هو
+            function translateDefaultNames() {
+                [1, 2].forEach((n) => {
+                    const key = 'team' + n + 'Heading';
+                    if (Object.keys(I18N).some((l) => I18N[l][key] === state.teams[n].name)) state.teams[n].name = t(key);
+                });
+            }
+
             function applyLanguageUI() {
+                document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+                try { localStorage.setItem('buzzer_lang', state.lang); } catch (e) {}
                 const isAr = state.lang === 'ar';
                 document.documentElement.lang = state.lang;
                 document.documentElement.dir = isAr ? 'rtl' : 'ltr';
@@ -2047,96 +2152,11 @@
 
             function playTone(toneId, force) {
                 if (!force && !state.soundEnabled) return;
+                if (!window.Sounds) return;
                 const ctx = getCtx();
-                if (!ctx) return;
-
-                const vol = Math.max(0.05, state.volume / 100);
-                const now = ctx.currentTime;
-
-                const tone = (freq, type, start, dur, gainVal, endFreq) => {
-                    const o = ctx.createOscillator();
-                    const g = ctx.createGain();
-                    o.type = type;
-                    o.frequency.setValueAtTime(freq, now + start);
-                    if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, now + start + dur);
-                    g.gain.setValueAtTime(gainVal * vol, now + start);
-                    g.gain.exponentialRampToValueAtTime(0.001, now + start + dur);
-                    o.connect(g);
-                    g.connect(ctx.destination);
-                    o.start(now + start);
-                    o.stop(now + start + dur + 0.02);
-                };
-
-                try {
-                    switch (toneId) {
-                        case 'classic':
-                            tone(523.25, 'triangle', 0, 0.35, 0.45);
-                            tone(659.25, 'triangle', 0.04, 0.35, 0.4);
-                            tone(783.99, 'triangle', 0.08, 0.42, 0.4);
-                            break;
-                        case 'sports':
-                            tone(190, 'sawtooth', 0, 0.45, 0.35);
-                            tone(240, 'square', 0, 0.45, 0.2);
-                            break;
-                        case 'laser':
-                            tone(1250, 'sawtooth', 0, 0.28, 0.32, 150);
-                            break;
-                        case 'horn':
-                            tone(220, 'sawtooth', 0, 0.45, 0.28);
-                            tone(277.18, 'sawtooth', 0, 0.45, 0.26);
-                            break;
-                        case 'chime':
-                            tone(880, 'sine', 0, 0.25, 0.45);
-                            tone(1174.66, 'sine', 0.07, 0.3, 0.45);
-                            break;
-                        case 'whistle':
-                            tone(2100, 'sine', 0, 0.32, 0.32, 2650);
-                            break;
-                        case 'metal':
-                            tone(980, 'triangle', 0, 0.48, 0.38);
-                            tone(1470, 'sine', 0, 0.42, 0.25);
-                            break;
-                        case 'digital':
-                            tone(700, 'square', 0, 0.08, 0.22);
-                            tone(1050, 'square', 0.09, 0.14, 0.24);
-                            break;
-                        case 'deep':
-                            tone(130.81, 'triangle', 0, 0.58, 0.55);
-                            tone(196, 'sine', 0, 0.52, 0.4);
-                            break;
-                        case 'victory':
-                            tone(523.25, 'triangle', 0, 0.16, 0.38);
-                            tone(659.25, 'triangle', 0.1, 0.16, 0.38);
-                            tone(783.99, 'triangle', 0.2, 0.18, 0.38);
-                            tone(1046.5, 'triangle', 0.3, 0.42, 0.42);
-                            break;
-                        case 't_alarm':
-                            for (let i = 0; i < 3; i++) tone(880, 'square', i * 0.18, 0.12, 0.26);
-                            break;
-                        case 't_buzzer':
-                            tone(150, 'sawtooth', 0, 0.65, 0.38);
-                            break;
-                        case 't_siren':
-                            tone(600, 'sine', 0, 0.25, 0.35, 1200);
-                            tone(1200, 'sine', 0.25, 0.25, 0.35, 600);
-                            break;
-                        case 't_gong':
-                            tone(110, 'triangle', 0, 1.0, 0.55, 92);
-                            tone(165, 'sine', 0, 0.85, 0.35);
-                            break;
-                        case 't_double':
-                            tone(784, 'triangle', 0, 0.18, 0.4);
-                            tone(784, 'triangle', 0.22, 0.22, 0.4);
-                            break;
-                        case 't_beep':
-                            for (let i = 0; i < 4; i++) tone(1350, 'sine', i * 0.1, 0.06, 0.3);
-                            break;
-                        case 'error':
-                            tone(260, 'sawtooth', 0, 0.14, 0.25, 180);
-                            tone(190, 'sawtooth', 0.1, 0.18, 0.22, 130);
-                            break;
-                    }
-                } catch (e) {}
+                // التجربة داخل الإعدادات تبقى على هذا الهاتف فقط
+                const delay = force ? 0 : shareSound(toneId);
+                Sounds.play(ctx, toneId, state.volume / 100, delay);
             }
 
             const THEMES = [
@@ -2193,53 +2213,15 @@
                 });
             }
 
-            // مؤثرات الحكم: تُولَّد محلياً
-            let noiseBuffer = null;
-            function playSfx(name) {
-                if (!state.soundEnabled) return;
-                const ctx = getCtx();
-                if (!ctx) return;
-                try {
-                    if (!noiseBuffer) {
-                        noiseBuffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-                        const d = noiseBuffer.getChannelData(0);
-                        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-                    }
-                    const vol = state.volume / 100;
-                    const now = ctx.currentTime;
-                    const hit = (start, dur, gain, freq, type) => {
-                        const src = ctx.createBufferSource();
-                        const f = ctx.createBiquadFilter();
-                        const g = ctx.createGain();
-                        src.buffer = noiseBuffer;
-                        f.type = type;
-                        f.frequency.value = freq;
-                        g.gain.setValueAtTime(Math.max(0.001, gain * vol), now + start);
-                        g.gain.exponentialRampToValueAtTime(0.001, now + start + dur);
-                        src.connect(f); f.connect(g); g.connect(ctx.destination);
-                        src.start(now + start, Math.random() * 0.5);
-                        src.stop(now + start + dur);
-                    };
-                    if (name === 'applause') {
-                        for (let i = 0; i < 90; i++) hit(Math.random() * 1.6, 0.06, 0.25 + Math.random() * 0.3, 1200 + Math.random() * 1800, 'bandpass');
-                    } else if (name === 'drum') {
-                        for (let i = 0; i < 32; i++) hit(i * 0.045, 0.07, 0.25 + i * 0.015, 280, 'lowpass');
-                        hit(1.5, 0.5, 1, 5000, 'highpass');
-                    } else {
-                        [110, 116].forEach((fr) => {
-                            const o = ctx.createOscillator();
-                            const g = ctx.createGain();
-                            o.type = 'sawtooth';
-                            o.frequency.value = fr;
-                            g.gain.setValueAtTime(Math.max(0.001, 0.35 * vol), now);
-                            g.gain.setValueAtTime(Math.max(0.001, 0.35 * vol), now + 0.5);
-                            g.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
-                            o.connect(g); g.connect(ctx.destination);
-                            o.start(now); o.stop(now + 0.7);
-                        });
-                    }
-                } catch (e) {}
+            // في وضع الغرفة: كل صوت يُجدول على نفس اللحظة في الأجهزة الثلاثة
+            const SYNC_DELAY = 0.4;
+            function shareSound(name) {
+                if (!isHost || !room || !window.Net || !Net.connected) return 0;
+                Net.room(room, 'sfx').set({ id: Math.random().toString(36).slice(2, 9), name, at: Net.now() + SYNC_DELAY * 1000 }).catch(() => {});
+                return SYNC_DELAY;
             }
+            function playSfx(name) { playTone(name, false); }
+            document.addEventListener('pointerdown', () => { if (window.Sounds) Sounds.prepare(getCtx()); }, { once: true });
 
             // منع إطفاء الشاشة
             let wakeLock = null;
@@ -2783,7 +2765,7 @@
                 const applied = applyScoreChange(team, pts);
                 addHistory(team, result, applied, turnMode === 'normal' ? lastElapsed : null);
                 saveState();
-                playTone('victory', false);
+                playSfx('correct');
                 vibrate(30);
                 checkEndOfRound();
             });
@@ -2910,7 +2892,7 @@
                 list.forEach((item) => {
                     const o = document.createElement('option');
                     o.value = item.id;
-                    o.textContent = item.name;
+                    o.textContent = label(item);
                     if (item.id === selected) o.selected = true;
                     sel.appendChild(o);
                 });
@@ -2926,7 +2908,10 @@
                     const b = document.createElement('button');
                     b.type = 'button';
                     b.className = 'chip' + (state.theme === th.id ? ' selected' : '');
-                    b.textContent = t('th_' + th.id);
+                    const sw = document.createElement('i');
+                    sw.className = 'swatch';
+                    sw.style.background = 'linear-gradient(135deg,' + th.c1 + ' 50%,' + th.c2 + ' 50%)';
+                    b.append(sw, document.createTextNode(t('th_' + th.id)));
                     b.dataset.theme = th.id;
                     b.addEventListener('click', () => {
                         state.theme = th.id;
@@ -2992,7 +2977,7 @@
                     const b = document.createElement('button');
                     b.type = 'button';
                     b.className = 'chip' + (state.shape === sh.id ? ' selected' : '');
-                    b.textContent = sh.name;
+                    b.textContent = label(sh);
                     b.dataset.shape = sh.id;
                     b.addEventListener('click', () => {
                         sWrap.querySelectorAll('.chip').forEach((c) => c.classList.remove('selected'));
@@ -3041,7 +3026,7 @@
                     const b = document.createElement('button');
                     b.type = 'button';
                     b.className = 'chip' + (state.overlayAnim === an.id ? ' selected' : '');
-                    b.textContent = an.name;
+                    b.textContent = label(an);
                     b.dataset.anim = an.id;
                     b.addEventListener('click', () => {
                         aWrap.querySelectorAll('.chip').forEach((c) => c.classList.remove('selected'));
@@ -3130,8 +3115,13 @@
 
             $('inLang').addEventListener('change', (e) => {
                 state.lang = e.target.value;
+                translateDefaultNames();
                 saveState();
                 render();
+                [1, 2].forEach((n) => { $('inName' + n).value = state.teams[n].name; });
+                relabelSettings();
+                if (!roundActive && !winnerTeam) $('hint1').textContent = $('hint2').textContent = t('pressStartHint');
+                if (isHost && window.Net && room) renderRoom();
             });
 
             $('inDeduct').addEventListener('change', (e) => {
@@ -3260,7 +3250,7 @@
                 const net = Net.connected && !Net.error;
                 $('roomChip').textContent = net ? '📡 ' + room + ' ' + mark(1) + ' ' + mark(2) : '⚠️ OFFLINE';
                 $('roomCode').textContent = room;
-                $('roomStatus').textContent = Net.error || (!Net.connected ? 'جارٍ الاتصال…' : 'الفريق الأول: ' + (players[1] ? 'متصل ✅' : 'غير متصل') + ' · الفريق الثاني: ' + (players[2] ? 'متصل ✅' : 'غير متصل'));
+                $('roomStatus').textContent = Net.error || (!Net.connected ? t('connecting') : [1, 2].map((n) => state.teams[n].name + ': ' + (players[n] ? t('connected') + ' ✅' : t('notConnected'))).join(' · '));
             }
             function openRoom() { renderRoom(); $('roomModal').classList.add('open'); }
 
@@ -3285,7 +3275,7 @@
             function loadNet() {
                 const files = ['https://www.gstatic.com/firebasejs/12.15.0/firebase-app-compat.js',
                     'https://www.gstatic.com/firebasejs/12.15.0/firebase-database-compat.js',
-                    'firebase-config.js', 'net.js'];
+                    'firebase-config.js', 'net.js?v=2'];
                 $('roomChip').hidden = false;
                 $('roomChip').textContent = '📡 …';
                 return files.reduce((chain, src) => chain.then(() => new Promise((done) => {

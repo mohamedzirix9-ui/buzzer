@@ -4,35 +4,68 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>جرس المسابقات</title>
+<link rel="stylesheet" href="app.css?v=3">
 <style>
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{min-height:100dvh;background:#090e1a;color:#f8fafc;font-family:system-ui,Tahoma,Arial,sans-serif;display:flex;align-items:center;justify-content:center;padding:20px}
-  main{width:min(100%,400px);display:flex;flex-direction:column;gap:14px;text-align:center}
-  h1{color:#fbbf24;margin-bottom:8px}
-  a,button{display:block;width:100%;border:0;border-radius:18px;padding:18px;font:900 1.05rem inherit;font-family:inherit;text-decoration:none;cursor:pointer;background:#1e293b;color:#f8fafc}
-  .host{background:#fbbf24;color:#451a03}
-  input{width:100%;border-radius:14px;border:1px solid #475569;background:#0f172a;color:#fff;padding:14px;font-size:1.4rem;text-align:center;direction:ltr}
-  .row{display:flex;gap:8px}
-  .t1{background:#0369a1}.t2{background:#be123c}
-  small{color:#94a3b8;line-height:1.6}
+.wrap{display:flex;flex-direction:column;gap:14px;min-height:100dvh;justify-content:center}
+.hero{text-align:center;padding-bottom:6px}
+.logo{width:92px;height:92px;margin:0 auto 12px;border-radius:30px;background:linear-gradient(145deg,#ffd966,#ff9f1c);color:#3b2300;display:flex;align-items:center;justify-content:center;box-shadow:0 14px 40px rgba(255,176,32,.35);transform:rotate(-6deg)}
+.logo svg.i{width:52px;height:52px}
+h1{font-size:2rem;font-weight:900}
+.host{display:flex;align-items:center;gap:14px;padding:18px;border-radius:24px;background:linear-gradient(135deg,#ffd966,#ff9f1c);color:#3b2300;text-decoration:none;box-shadow:0 12px 32px rgba(255,159,28,.25)}
+.host b{display:block;font-size:1.3rem}.host small{font-weight:700;opacity:.8}
+.host svg.i{width:40px;height:40px}
+.joinbox{display:flex;flex-direction:column;gap:10px}
+.joinbox h2{font-size:1rem}
+.line{display:flex;gap:8px}
+#code{direction:ltr;text-align:center;font-size:1.5rem;letter-spacing:6px}
+.line .btn{flex-shrink:0;min-width:92px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 8px;text-align:center;color:var(--text);text-decoration:none;font:inherit}
+.tile svg.i{width:30px;height:30px;color:var(--accent)}
+.lang{align-self:center;width:min(100%,280px)}
 </style>
 </head>
 <body>
-<main>
-  <h1>🔔 جرس المسابقات</h1>
-  <a class="host" href="game.html?host=1">📡 هاتف التحكم (إنشاء غرفة)</a>
-  <small>أو انضم كزر فريق: اكتب رمز الغرفة ثم اختر الفريق</small>
-  <input id="code" inputmode="numeric" maxlength="6" placeholder="000000" aria-label="رمز الغرفة">
-  <div class="row"><button class="t1" data-team="1">الفريق الأول</button><button class="t2" data-team="2">الفريق الثاني</button></div>
-  <a href="game.html">📱 اللعب بهاتف واحد</a>
+<main class="wrap">
+  <div class="seg lang" id="lang"><button data-l="ar">العربية</button><button data-l="fr">Français</button><button data-l="en">English</button></div>
+  <div class="hero"><div class="logo" data-i="bell"></div><h1 data-t="appName"></h1><p class="muted" data-t="tagline"></p></div>
+  <a class="host" href="host.html" data-i="users"><span><b data-t="iHost"></b><small data-t="iHostSub"></small></span></a>
+  <section class="card joinbox">
+    <h2 data-t="joinTeam"></h2>
+    <div class="line"><input id="code" class="field" inputmode="numeric" maxlength="6" placeholder="000000"><button id="join" class="btn primary" data-t="join"></button></div>
+    <div class="muted" data-t="code"></div>
+  </section>
+  <div class="tiles">
+    <button class="card tile" id="screen" data-i="tv"><b data-t="screen"></b><span class="muted" data-t="screenSub"></span></button>
+    <a class="card tile" href="game.html" data-i="phone"><b data-t="single"></b><span class="muted" data-t="singleSub"></span></a>
+  </div>
 </main>
+<script src="common.js?v=3"></script>
 <script>
-  const code = document.getElementById('code');
-  document.querySelectorAll('[data-team]').forEach((b) => b.addEventListener('click', () => {
-    const c = code.value.replace(/\D/g, '');
-    if (c.length !== 6) { code.focus(); return; }
-    location.href = 'player.html?room=' + c + '&team=' + b.dataset.team;
+(function () {
+  const $ = C.$;
+  C.icons();
+  function lang(l) {
+    C.setLang(l);
+    document.querySelectorAll('#lang button').forEach((b) => b.classList.toggle('on', b.dataset.l === C.lang));
+  }
+  document.querySelectorAll('#lang button').forEach((b) => b.addEventListener('click', () => {
+    lang(b.dataset.l);
+    try {
+      const st = JSON.parse(localStorage.getItem('buzzer_app_pro_v8') || '{}');
+      st.lang = b.dataset.l;
+      localStorage.setItem('buzzer_app_pro_v8', JSON.stringify(st));
+    } catch (e) {}
   }));
+  function go(page) {
+    const c = $('code').value.replace(/\D/g, '');
+    if (c.length !== 6) { $('code').focus(); C.toast(C.t('needCode')); return; }
+    location.href = page + '?room=' + c;
+  }
+  $('join').addEventListener('click', () => go('player.html'));
+  $('screen').addEventListener('click', () => go('screen.html'));
+  lang(C.lang);
+})();
 </script>
 </body>
 </html>

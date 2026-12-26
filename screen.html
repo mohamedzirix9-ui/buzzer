@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>جرس المسابقات</title>
+<link rel="stylesheet" href="app.css?v=3">
+<style>
+body{display:flex;flex-direction:column;gap:2vh;padding:2vh 3vw;text-align:center;min-height:100dvh}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:900;font-size:clamp(1rem,2.2vw,2rem)}
+#time{color:var(--accent);font-size:clamp(2rem,5vw,5rem);direction:ltr;font-variant-numeric:tabular-nums}
+.stage{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2vh}
+#q{font-size:clamp(1.6rem,4.5vw,4.5rem);font-weight:900;white-space:pre-wrap;line-height:1.35}
+#a{font-size:clamp(1.2rem,3vw,3rem);font-weight:900;color:var(--ok)}
+#banner{font-size:clamp(2rem,6vw,6rem);font-weight:900;border-radius:32px;padding:2vh 5vw;color:#fff;animation:pop .4s cubic-bezier(.3,1.6,.5,1)}
+#banner small{display:block;font-size:.4em}
+@keyframes pop{from{transform:scale(.5);opacity:0}}
+#board{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.tm{border-radius:24px;background:var(--card);border-top:10px solid;padding:12px;font-weight:900;font-size:clamp(1rem,2vw,2rem)}
+.tm b{display:block;font-size:2.2em;direction:ltr;line-height:1.2}.tm.turn{outline:4px solid #fff}.tm.locked{opacity:.4}.tm.win{outline:6px solid var(--accent)}
+.side{display:flex;align-items:center;gap:10px}.side .qr{width:clamp(90px,10vw,170px);margin:0}
+.bar{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+</style>
+</head>
+<body>
+  <div class="top"><div class="side"><div class="qr" id="qr"></div><div><div data-t="scan" class="muted"></div><div id="code" style="direction:ltr;letter-spacing:4px"></div></div></div><span id="round"></span><span id="time"></span></div>
+  <div class="stage"><div id="q"></div><div id="a"></div><div id="banner" hidden></div></div>
+  <div id="board"></div>
+  <div class="bar"><span id="status" class="muted"></span><button class="btn" id="soundBtn" data-t="tapSound"></button><button class="btn primary" id="report" data-t="report" hidden></button></div>
+<script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="net.js?v=3"></script>
+<script src="sounds.js?v=3"></script>
+<script src="common.js?v=3"></script>
+<script src="qr.js?v=3"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = C.$;
+  const room = new URLSearchParams(location.search).get('room') || '';
+  let view = null, hostOnline = false;
+  function render() {
+    C.setLang((view && view.lang) || C.lang);
+    if (view) document.body.dataset.theme = view.theme || '';
+    const list = C.teamList(view);
+    const problem = Net.error || (room.length !== 6 ? C.t('needCode') : '') || (!Net.connected ? C.t('connecting') : '') || (!hostOnline ? C.t('noHost') : '');
+    $('status').textContent = problem;
+    $('soundBtn').hidden = C.audioReady();
+    $('round').textContent = (view && view.round) || C.t('appName');
+    $('q').textContent = (view && view.question) || (view && view.phase !== 'idle' ? '' : C.t('waitSub'));
+    $('a').textContent = view && view.answerText ? '✅ ' + view.answerText : '';
+    const end = view && (view.phase === 'go' ? view.endsAt : view.phase === 'answer' ? view.turnEndsAt : 0);
+    $('time').textContent = end ? Math.max(0, Math.ceil((end - Net.now()) / 1000)) : '';
+    const banner = $('banner');
+    let title = '', sub = '', color = '';
+    if (view && view.phase === 'armed') { title = C.t('getReady'); color = '#475569'; }
+    else if (view && view.phase === 'go') { title = C.t('go'); color = 'var(--ok)'; sub = view.turn === 'steal' ? C.t('steal') : ''; }
+    else if (view && view.phase === 'answer') {
+      const who = list.find((d) => d.n === view.turnTeam);
+      if (who) { title = who.name; color = who.color; }
+      sub = view.turn === 'normal' ? C.t('first') + ' · ' + view.elapsed + ' ' + C.t('sec') : C.t(view.turn === 'steal' ? 'steal' : view.turn === 'pass' ? 'passed' : 'random');
+    } else if (view && view.phase === 'champion') {
+      const w = list.filter((d) => view.winners && view.winners[d.n]);
+      title = '🏆 ' + w.map((d) => d.name).join(' · '); color = w[0] ? w[0].color : '#475569'; sub = C.t('champion');
+    }
+    const key = title + sub;
+    if (banner.dataset.key !== key) {
+      banner.dataset.key = key;
+      banner.textContent = title;
+      if (sub) banner.appendChild(C.el('small', '', sub));
+      banner.style.background = color;
+      banner.style.animation = 'none'; void banner.offsetWidth; banner.style.animation = '';
+    }
+    banner.hidden = !title;
+    $('report').hidden = !(view && view.phase === 'champion');
+    const board = $('board');
+    board.textContent = '';
+    list.forEach((d) => {
+      const cls = view.phase === 'answer' && view.turnTeam === d.n ? ' turn' : view.locked && view.locked[d.n] ? ' locked' : view.phase === 'champion' && view.winners && view.winners[d.n] ? ' win' : '';
+      const el = C.el('div', 'tm' + cls);
+      el.style.borderColor = d.color;
+      el.append(C.el('span', '', d.name + (d.streak > 1 ? ' 🔥' + d.streak : '')), C.el('b', '', d.score));
+      board.appendChild(el);
+    });
+  }
+  const unlock = () => { C.audio(); C.awake(); setTimeout(render, 200); };
+  document.addEventListener('pointerup', unlock);
+  $('report').addEventListener('click', () => C.shareReport({ teams: C.teamList(view), fastest: view.fastest, rounds: view.played }));
+  $('code').textContent = room;
+  if (room.length === 6) $('qr').innerHTML = QR.svg(C.url('player.html', room));
+  Net.onStatus(render);
+  if (room.length === 6 && Net.init()) {
+    C.listenSfx(room);
+    Net.room(room, 'view').on('value', (s) => { view = s.val(); render(); }, Net.denied);
+    Net.room(room, 'host/online').on('value', (s) => { hostOnline = s.val() === true; render(); }, Net.denied);
+    setInterval(render, 300);
+  }
+})();
+</script>
+</body>
+</html>

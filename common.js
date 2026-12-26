@@ -1,0 +1,153 @@
+/* النصوص والأدوات المشتركة: [العربية, Français, English] */
+(function () {
+  'use strict';
+  const D = {
+    appName:['جرس المسابقات','Buzzer de quiz','Quiz buzzer'],
+    tagline:['من الأسرع؟ هاتف لكل فريق','Qui est le plus rapide ? Un téléphone par équipe','Who is fastest? One phone per team'],
+    iHost:['أنا الحَكَم','Je suis l’arbitre','I am the host'], iHostSub:['أنشئ غرفة وأدر المسابقة','Créez une salle et menez le quiz','Create a room and run the quiz'],
+    joinTeam:['الانضمام كفريق','Rejoindre en équipe','Join as a team'], join:['دخول','Entrer','Join'], code:['رمز الغرفة','Code de la salle','Room code'],
+    screen:['شاشة الجمهور','Écran du public','Audience screen'], screenSub:['للتلفاز أو الحاسوب','Pour TV ou ordinateur','For a TV or computer'],
+    single:['هاتف واحد','Un seul téléphone','One phone'], singleSub:['فريقان على نفس الشاشة','Deux équipes, un écran','Two teams, one screen'],
+    needCode:['اكتب رمز الغرفة (6 أرقام)','Tapez le code (6 chiffres)','Enter the 6-digit code'],
+    team:['الفريق','Équipe','Team'], teams:['الفرق','Équipes','Teams'], addTeam:['إضافة فريق','Ajouter une équipe','Add team'], remove:['حذف','Retirer','Remove'],
+    room:['غرفة اللعب','Salle de jeu','Game room'], scan:['امسح الرمز للانضمام','Scannez pour rejoindre','Scan to join'], share:['مشاركة الرابط','Partager le lien','Share link'], copied:['نُسخ الرابط','Lien copié','Link copied'],
+    openScreen:['رابط شاشة الجمهور','Lien de l’écran public','Audience screen link'], newRoom:['غرفة جديدة','Nouvelle salle','New room'],
+    connected:['متصل','connecté','connected'], offline:['غير متصل','hors ligne','offline'], connecting:['جارٍ الاتصال…','Connexion…','Connecting…'],
+    start:['ابدأ الجولة','Lancer la manche','Start round'], getReady:['استعد…','Prêt…','Get ready…'], go:['اضغط!','BUZZ !','BUZZ!'], cancel:['إلغاء الجولة','Annuler la manche','Cancel round'],
+    correct:['صحيحة','Correct','Correct'], wrong:['خاطئة','Faux','Wrong'], pass:['نقل الدور','Passer','Pass'], undo:['تراجع','Annuler','Undo'],
+    round:['جولة','Manche','Round'], tiebreak:['جولة فاصلة','Prolongation','Tie-breaker'], tieAdded:['تعادل! أضيفت جولة فاصلة','Égalité ! Manche en plus','Tie! Extra round added'],
+    first:['أول من ضغط','Premier à buzzer','First to buzz'], steal:['فرصة سرقة النقطة','Vol de point','Steal chance'], passed:['نُقل الدور','Tour transféré','Turn passed'], random:['انتهى الوقت: اختيار عشوائي','Temps écoulé : tirage','Time up: random pick'],
+    noAnswer:['لا إجابة','Sans réponse','No answer'], sec:['ثانية','s','s'], champion:['البطل','Champion','Champion'], draw:['تعادل','Égalité','Draw'],
+    report:['صورة النتيجة','Image du résultat','Result image'], newMatch:['مباراة جديدة','Nouvelle partie','New match'], fastest:['أسرع ضغطة','Buzz le plus rapide','Fastest buzz'], rounds:['الجولات','Manches','Rounds'],
+    question:['السؤال','Question','Question'], answer:['الجواب','Réponse','Answer'], show:['أظهر','Voir','Show'], noQuestions:['لا توجد أسئلة. يمكنك قراءتها بصوتك أو إضافتها هنا.','Aucune question. Lisez-les à voix haute ou ajoutez-les ici.','No questions. Read them aloud or add them here.'], addQuestions:['إضافة أسئلة','Ajouter des questions','Add questions'],
+    bank:['بنك الأسئلة','Banque de questions','Question bank'], bankHelp:['سطر لكل سؤال بهذا الشكل: السؤال | الجواب','Une ligne par question : question | réponse','One line per question: question | answer'], bankSave:['حفظ الأسئلة','Enregistrer les questions','Save questions'], saved:['تم الحفظ','Enregistré','Saved'], restart:['من البداية','Depuis le début','From the start'],
+    settings:['الإعدادات','Réglages','Settings'], history:['سجل الجولات','Historique','History'], empty:['لا توجد جولات بعد','Aucune manche','No rounds yet'],
+    look:['اللغة والمظهر','Langue et thème','Language & theme'], timerRounds:['الوقت والجولات','Chrono et manches','Timer & rounds'], rules:['النقاط والقواعد','Points et règles','Points & rules'], soundScreen:['الصوت والشاشة','Son et écran','Sound & screen'],
+    totalRounds:['عدد الجولات (0 = مفتوح)','Nombre de manches (0 = libre)','Total rounds (0 = open)'], timerOn:['مؤقت للضغط','Chrono pour buzzer','Buzz timer'], seconds:['مدته بالثواني','Durée (s)','Seconds'],
+    autoTie:['جولة فاصلة عند التعادل','Prolongation si égalité','Tie-breaker on draw'], autoRandom:['اختيار عشوائي إذا لم يضغط أحد','Tirage si personne ne buzze','Random pick if nobody buzzes'],
+    points:['نقاط الإجابة الصحيحة','Points par bonne réponse','Points per correct answer'], deduct:['خصم عند الخطأ','Pénalité si faux','Deduct on wrong'], penalty:['قيمة الخصم','Valeur de la pénalité','Penalty value'], allowNeg:['السماح بالنقاط السالبة','Scores négatifs permis','Allow negative scores'],
+    stealOn:['سرقة النقطة بعد الخطأ','Vol de point après erreur','Steal after wrong answer'], stealSec:['مهلة السرقة (ثانية)','Temps pour voler (s)','Steal time (s)'],
+    early:['عقوبة الاستعجال','Pénalité de faux départ','False-start penalty'], earlyHelp:['من يضغط قبل «اضغط!» يُحرم من الجولة','Buzzer avant le signal exclut de la manche','Buzzing before the signal locks you out'],
+    reveal:['إظهار الجواب للجميع بعد الجولة','Montrer la réponse après la manche','Reveal answer after the round'],
+    lastMult:['مضاعفة الجولة الأخيرة','Multiplicateur dernière manche','Last round multiplier'], multPen:['مضاعفة الخصم أيضاً','Multiplier aussi la pénalité','Multiply penalty too'],
+    streakBonus:['مكافأة سلسلة الانتصارات (0 = بدون)','Bonus de série (0 = aucun)','Streak bonus (0 = off)'], streakFrom:['تبدأ من الفوز رقم','À partir de la victoire n°','Starting at win no.'],
+    sound:['الأصوات','Sons','Sound'], volume:['مستوى الصوت','Volume','Volume'], awake:['إبقاء الشاشة مضاءة','Écran toujours allumé','Keep screen awake'],
+    applause:['تصفيق','Bravo','Applause'], ding:['صح','Juste','Right'], buzzWrong:['خطأ','Faux','Wrong'], drum:['طبول','Tambour','Drums'],
+    reset:['تصفير المباراة','Remettre à zéro','Reset match'], sure:['تصفير كل النقاط والسجل؟','Effacer scores et historique ?','Clear all scores and history?'],
+    pickTeam:['اختر فريقك','Choisissez votre équipe','Pick your team'], busy:['محجوز','occupé','taken'], changeTeam:['تغيير الفريق','Changer d’équipe','Change team'],
+    wait:['انتظر','Attendez','Wait'], waitSub:['بانتظار الحَكَم','En attente de l’arbitre','Waiting for the host'], dontPress:['لا تضغط بعد!','Pas encore !','Not yet!'], lockedOut:['أنت خارج هذه الجولة','Exclu de cette manche','Locked out this round'], sent:['تم الإرسال…','Envoyé…','Sent…'],
+    youFirst:['أنت الأسرع!','Le plus rapide !','You were first!'], yourTurn:['دورك! أجب','À vous !','Your turn!'], isAnswering:['يجيب الآن','répond','is answering'],
+    noHost:['هاتف التحكم غير متصل','Arbitre hors ligne','Host is offline'], tapSound:['المس الشاشة لتفعيل الصوت','Touchez pour activer le son','Tap to enable sound'],
+    h_correct:['صحيحة','Correct','Correct'], h_wrong:['خاطئة','Faux','Wrong'], h_steal:['سرقة','Vol','Steal'], h_stealfail:['سرقة فاشلة','Vol raté','Failed steal'], h_early:['استعجال','Faux départ','False start'], h_zero:['لا إجابة','Sans réponse','No answer'], h_tie:['تعادل','Égalité','Draw'],
+    th_classic:['أصلي','Original','Original'], th_neon:['نيون','Néon','Neon'], th_formal:['رسمي','Sobre','Formal'], th_gold:['ذهبي','Or','Gold']
+  };
+  const LANGS = ['ar', 'fr', 'en'];
+  const C = { lang: 'ar', COLORS: ['#0284c7', '#e11d48', '#059669', '#7c3aed', '#ea580c', '#db2777'], TONES: ['classic', 'horn', 'chime', 'laser', 'whistle', 'metal'] };
+  try { C.lang = localStorage.getItem('buzzer_lang') || 'ar'; } catch (e) {}
+
+  C.$ = (id) => document.getElementById(id);
+  C.t = (k) => (D[k] ? D[k][Math.max(0, LANGS.indexOf(C.lang))] : k);
+  C.setLang = (l) => {
+    C.lang = LANGS.indexOf(l) >= 0 ? l : 'ar';
+    try { localStorage.setItem('buzzer_lang', C.lang); } catch (e) {}
+    document.documentElement.lang = C.lang;
+    document.documentElement.dir = C.lang === 'ar' ? 'rtl' : 'ltr';
+    document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = C.t(el.dataset.t); });
+    document.title = C.t('appName');
+  };
+  C.el = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = text;
+    return e;
+  };
+  const P = {
+    bell:'<path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 8H4c0-1 2-2 2-8M10 21h4"/>', gear:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+    history:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/>', qr:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 20h1"/>',
+    undo:'<path d="M9 14 4 9l5-5M20 20v-7a4 4 0 0 0-4-4H4"/>', check:'<path d="m4 12 5 5L20 6"/>', x:'<path d="M6 6l12 12M18 6 6 18"/>', play:'<path d="M7 4v16l13-8z"/>',
+    tv:'<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/>', phone:'<rect x="7" y="2" width="10" height="20" rx="3"/><path d="M11 18h2"/>', users:'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3 3 0 0 1 0 6M18 14c2 1 3 3 3 6"/>',
+    clap:'<path d="M8 13 5.500 9a1.400 1.400 0 0 1 2.400-1.400L11 12 7.500 6.500A1.400 1.400 0 0 1 10 5l4 6-2-3.500A1.400 1.400 0 0 1 14.400 6L18 12c2 4 1 7-2 9s-7 1-9-2l-3-4.500a1.400 1.400 0 0 1 2.300-1.500L8 15M18 3l-1 2M21 6l-2 1"/>',
+    drum:'<ellipse cx="12" cy="11" rx="8" ry="3"/><path d="M4 11v6c0 1.700 3.600 3 8 3s8-1.300 8-3v-6M3 3l7 6M21 3l-7 6"/>', share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 11 6-4M9 13l6 4"/>'
+  };
+  C.icon = (n) => '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + P[n] + '</svg>';
+  C.icons = (root) => (root || document).querySelectorAll('[data-i]').forEach((el) => { el.insertAdjacentHTML('afterbegin', C.icon(el.dataset.i)); el.removeAttribute('data-i'); });
+
+  C.toast = (msg) => {
+    const old = document.querySelector('.toast');
+    if (old) old.remove();
+    const el = C.el('div', 'toast', msg);
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 2200);
+  };
+  C.url = (page, room) => new URL(page + '?room=' + room, location.href).href;
+  // يحوّل عقدة teams القادمة من Firebase (قد تكون مصفوفة) إلى قائمة مرتبة
+  C.teamList = (view) => Object.keys((view && view.teams) || {}).filter((k) => view.teams[k]).map((k) => Object.assign({ n: Number(k) }, view.teams[k]));
+
+  let audio = null;
+  C.audio = () => {
+    try {
+      if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === 'suspended') audio.resume().catch(() => {});
+      Sounds.prepare(audio);
+    } catch (e) {}
+    return audio;
+  };
+  C.audioReady = () => !!audio && audio.state === 'running';
+  C.listenSfx = (room) => {
+    let last = '';
+    Net.room(room, 'sfx').on('value', (s) => {
+      const e = s.val();
+      if (!e || e.id === last) return;
+      last = e.id;
+      const delay = e.at - Net.now();
+      if (delay > -1500 && audio) Sounds.play(audio, e.name, 1, delay / 1000);
+    }, Net.denied);
+  };
+  C.awake = () => { if (navigator.wakeLock && document.visibilityState === 'visible') navigator.wakeLock.request('screen').catch(() => {}); };
+
+  // ---------- تقرير المباراة كصورة ----------
+  C.report = (data) => {
+    const c = document.createElement('canvas');
+    c.width = 1080; c.height = 1350;
+    const g = c.getContext('2d');
+    const bg = g.createLinearGradient(0, 0, 0, 1350);
+    bg.addColorStop(0, '#1d2358'); bg.addColorStop(1, '#0a0e23');
+    g.fillStyle = bg; g.fillRect(0, 0, 1080, 1350);
+    g.textAlign = 'center';
+    g.direction = C.lang === 'ar' ? 'rtl' : 'ltr';
+    const text = (s, y, size, color) => { g.font = '900 ' + size + 'px system-ui, Tahoma, Arial'; g.fillStyle = color; g.fillText(s, 540, y, 980); };
+    const ranked = data.teams.slice().sort((a, b) => b.score - a.score);
+    const tie = ranked.length > 1 && ranked[0].score === ranked[1].score;
+    text(C.t('appName'), 110, 54, '#ffc83d');
+    text('🏆', 290, 140, '#fff');
+    text(tie ? C.t('draw') : C.t('champion'), 385, 44, '#a5aed0');
+    text(tie ? ranked.filter((x) => x.score === ranked[0].score).map((x) => x.name).join(' · ') : ranked[0].name, 480, 82, '#fff');
+    ranked.forEach((tm, i) => {
+      const y = 550 + i * 100;
+      g.fillStyle = tm.color; g.beginPath(); g.rect(90, y, 900, 82); g.fill();
+      g.font = '900 42px system-ui, Tahoma, Arial'; g.fillStyle = '#fff';
+      g.textAlign = 'left'; g.direction = 'ltr'; g.fillText((i + 1) + '.', 120, y + 56); g.direction = C.lang === 'ar' ? 'rtl' : 'ltr';
+      g.textAlign = 'center'; g.fillText(tm.name, 540, y + 56, 580);
+      g.textAlign = 'right'; g.direction = 'ltr'; g.fillText(String(tm.score), 960, y + 56);
+      g.textAlign = 'center'; g.direction = C.lang === 'ar' ? 'rtl' : 'ltr';
+    });
+    if (data.fastest && data.fastest.name) text(C.t('fastest') + ': ' + data.fastest.name + ' (' + data.fastest.time + ' ' + C.t('sec') + ')', 1220, 38, '#ffc83d');
+    text(C.t('rounds') + ': ' + data.rounds, 1290, 34, '#a5aed0');
+    return c;
+  };
+  C.shareReport = (data) => {
+    C.report(data).toBlob((blob) => {
+      const file = new File([blob], 'quiz-result.png', { type: 'image/png' });
+      const download = () => {
+        const a = C.el('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = file.name;
+        document.body.appendChild(a); a.click(); a.remove();
+      };
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file] }).catch((e) => { if (e.name !== 'AbortError') download(); });
+      } else download();
+    });
+  };
+  window.C = C;
+})();
