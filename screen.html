@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>جرس المسابقات</title>
-<link rel="stylesheet" href="app.css?v=4">
+<link rel="stylesheet" href="app.css?v=6">
 <style>
 body{display:flex;flex-direction:column;gap:2vmin;padding:2.5vmin 3vmin;text-align:center;height:100vh;height:100dvh;overflow:hidden;font-size:clamp(14px,2.2vmin,30px)}
 /* أضواء خلفية متحركة */
@@ -70,10 +70,10 @@ body{display:flex;flex-direction:column;gap:2vmin;padding:2.5vmin 3vmin;text-ali
 <script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-database-compat.js"></script>
 <script src="firebase-config.js"></script>
-<script src="net.js?v=4"></script>
-<script src="sounds.js?v=4"></script>
-<script src="common.js?v=4"></script>
-<script src="qr.js?v=4"></script>
+<script src="net.js?v=6"></script>
+<script src="sounds.js?v=6"></script>
+<script src="common.js?v=6"></script>
+<script src="qr.js?v=6"></script>
 <script>
 (function () {
   'use strict';
@@ -91,9 +91,10 @@ body{display:flex;flex-direction:column;gap:2vmin;padding:2.5vmin 3vmin;text-ali
     optsKey = key;
     const box = $('opts');
     box.textContent = '';
+    const right = view.correct ? Object.values(view.correct) : [];
     const letters = C.letters();
     options.forEach((text, k) => {
-      const el = C.el('div', 'opt o' + k + (view.correct >= 0 ? (view.correct === k ? ' yes' : ' no') : ''));
+      const el = C.el('div', 'opt o' + k + (right.length ? (right.includes(k) ? ' yes' : ' no') : ''));
       const t = C.el('span', 't', text); t.dir = 'auto';
       const chips = C.el('span', 'chips');
       list.filter((d) => has(view.picks, d.n) && view.picks[d.n] === k).forEach((d) => {
@@ -101,7 +102,7 @@ body{display:flex;flex-direction:column;gap:2vmin;padding:2.5vmin 3vmin;text-ali
         c.style.background = d.color;
         chips.appendChild(c);
       });
-      el.append(C.el('i', '', view.correct === k ? '✓' : letters[k]), t, chips);
+      el.append(C.el('i', '', right.includes(k) ? '✓' : letters[k]), t, chips);
       box.appendChild(el);
     });
   }

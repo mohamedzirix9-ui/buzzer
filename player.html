@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>جرس المسابقات</title>
-<link rel="stylesheet" href="app.css?v=4">
+<link rel="stylesheet" href="app.css?v=6">
 <style>
 html,body{height:100dvh;overflow:hidden;user-select:none;-webkit-user-select:none}
 body{display:flex;flex-direction:column;gap:10px;padding:10px}
@@ -41,10 +41,10 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
 <script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-database-compat.js"></script>
 <script src="firebase-config.js"></script>
-<script src="net.js?v=4"></script>
-<script src="sounds.js?v=4"></script>
-<script src="common.js?v=4"></script>
-<script src="qr.js?v=4"></script>
+<script src="net.js?v=6"></script>
+<script src="sounds.js?v=6"></script>
+<script src="common.js?v=6"></script>
+<script src="qr.js?v=6"></script>
 <script>
 (function () {
   'use strict';
@@ -98,26 +98,27 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
   function renderChoice(problem) {
     const options = view && view.options;
     const playing = options && view.phase === 'go' && goPerf;
-    const result = options && view.correct >= 0;
+    const right = options && view.correct ? Object.values(view.correct) : [];
+    const result = right.length > 0;
     const on = !!(team && joined && !problem && (playing || result));
     $('opts').hidden = !on;
     if (!on) { choiceKey = ''; return false; }
     btn.hidden = true;
     const mine = result ? (view.picks && view.picks[team] !== undefined && view.picks[team] !== null ? view.picks[team] : -1) : (choice && choice.go === view.goId ? choice.c : -1);
-    const key = [view.goId, view.correct, mine, options.join('|'), C.lang].join('#');
+    const key = [view.goId, right, mine, options.join('|'), C.lang].join('#');
     if (key === choiceKey) return true;
     choiceKey = key;
     const box = $('opts');
     box.textContent = '';
-    const msg = C.el('div', null, result ? C.t(mine === view.correct ? 'youRight' : mine < 0 ? 'youNone' : 'youWrong') : mine >= 0 ? C.t('picked') : '');
+    const msg = C.el('div', null, result ? C.t(right.includes(mine) ? 'youRight' : mine < 0 ? 'youNone' : 'youWrong') : mine >= 0 ? C.t('picked') : '');
     msg.id = 'msg';
     box.appendChild(msg);
     const letters = C.letters();
     options.forEach((text, k) => {
-      const b = C.el('button', 'o' + k + (result ? (k === view.correct ? ' good' : k === mine ? ' bad' : '') : k === mine ? ' sel' : ''));
+      const b = C.el('button', 'o' + k + (result ? (right.includes(k) ? ' good' : k === mine ? ' bad' : '') : k === mine ? ' sel' : ''));
       b.dataset.k = k;
       const s = C.el('span', '', text); s.dir = 'auto';
-      b.append(C.el('i', '', result && k === view.correct ? '✓' : letters[k]), s);
+      b.append(C.el('i', '', right.includes(k) ? '✓' : letters[k]), s);
       b.disabled = result || mine >= 0;
       b.addEventListener('click', () => {
         if (!Net.connected || (choice && choice.go === view.goId)) return;

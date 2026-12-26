@@ -43,14 +43,17 @@
   const mult = () => Math.max(S.mult, isLast() ? S.lastMult : 1);
   const isChoice = () => S.mode === 'choice';
   // السؤال مرتبط برقم الجولة: الجولة 1 ← السؤال 1
+  // الأجوبة الصحيحة قائمة (النسخ القديمة كانت تحفظ رقماً واحداً)
+  const rights = (x) => [].concat(x && x.c !== undefined && x.c !== null ? x.c : []).map(Number).filter((k) => k >= 0 && k < 4);
+  const rightText = (x) => rights(x).map((k) => (x.o[k] || '').trim()).filter(Boolean).join(' · ');
   const question = () => { const x = (isChoice() ? S.quiz : S.questions)[S.round - 1]; return x && x.q && x.q.trim() ? x : null; };
   // سؤال اختيارات جاهز للعب: نص + جوابان على الأقل + جواب صحيح محدد
   function playable() {
     const x = S.quiz[S.round - 1];
-    if (!x || !x.q || !x.q.trim() || !(x.o[x.c] || '').trim()) return null;
+    if (!x || !x.q || !x.q.trim() || !rightText(x)) return null;
     const kept = x.o.map((v, i) => ({ v: (v || '').trim(), i })).filter((o) => o.v);
     if (kept.length < 2) return null;
-    return { q: x.q.trim(), options: kept.map((o) => o.v), c: kept.findIndex((o) => o.i === x.c) };
+    return { q: x.q.trim(), options: kept.map((o) => o.v), c: kept.map((o, k) => (rights(x).includes(o.i) ? k : -1)).filter((k) => k >= 0) };
   }
   const roundLabel = () => (S.ties && isLast() ? t('tiebreak') : t('round') + ' ' + S.round + (S.total ? ' / ' + S.total : '')) + (mult() > 1 ? ' ×' + mult() : '');
   const pointsFor = (n) => num(S.point * mult() + (S.streakBonus > 0 && team(n).streak + 1 >= S.streakFrom ? S.streakBonus : 0));
@@ -141,7 +144,7 @@
       if (!p || !(p.c >= 0 && p.c < live.options.length) || p.r > S.choiceSeconds + 1) { d.streak = 0; return; }
       chosen[n] = p.c;
       const r = Number(p.r).toFixed(2);
-      if (p.c === live.c) {
+      if (live.c.includes(p.c)) {
         const pts = pointsFor(n);
         d.streak += 1; d.score = num(d.score + pts); winners += 1;
         if (!S.fastest || Number(r) < Number(S.fastest.time)) S.fastest = { name: d.name, time: r };
@@ -160,7 +163,7 @@
     });
     if (!Object.keys(chosen).length) log(0, 'zero');
     sfx(winners ? 'correct' : 'wrong');
-    finishRound({ q: live.q, a: live.options[live.c], options: live.options, c: live.c, picks: chosen });
+    finishRound({ q: live.q, a: live.c.map((k) => live.options[k]).join(' · '), options: live.options, c: live.c, picks: chosen });
   }
   function begin() {
     phase = 'go';
@@ -359,7 +362,7 @@
     undoBtn.disabled = !undo;
     if (phase === 'idle') {
       if (reveal && reveal.options) {
-        const win = ids().filter((n) => reveal.picks[n] === reveal.c).map((n) => team(n).name);
+        const win = ids().filter((n) => reveal.c.includes(reveal.picks[n])).map((n) => team(n).name);
         const w = C.el('div', 'who', '✅ ' + reveal.a);
         w.appendChild(C.el('small', '', win.length ? win.join(' · ') : t('nobody')));
         a.appendChild(w);
@@ -429,7 +432,7 @@
     const open = showAnswer || phase === 'answer';
     const hidden = '••••• (' + t('show') + ')';
     let body = hidden;
-    if (open) body = isChoice() ? (q.o[q.c] || '—') : (q.a || '—');
+    if (open) body = isChoice() ? (rightText(q) || '—') : (q.a || '—');
     const ans = C.el('button', 'ans', t('answer') + ': ' + body);
     ans.addEventListener('click', () => { showAnswer = !showAnswer; renderQuestion(); });
     card.appendChild(ans);
@@ -439,10 +442,10 @@
   const slots = () => (S.total > 0 ? S.total : Math.max(5, (editMode === 'choice' ? S.quiz : S.questions).length + 1));
   const entry = (i) => {
     const list = editMode === 'choice' ? S.quiz : S.questions;
-    if (!list[i]) list[i] = editMode === 'choice' ? { q: '', o: ['', '', '', ''], c: -1 } : { q: '', a: '' };
+    if (!list[i]) list[i] = editMode === 'choice' ? { q: '', o: ['', '', '', ''], c: [] } : { q: '', a: '' };
     return list[i];
   };
-  const ready = (x) => !!x && !!(x.q || '').trim() && (editMode === 'choice' ? x.c >= 0 && !!(x.o[x.c] || '').trim() && x.o.filter((v) => v.trim()).length > 1 : true);
+  const ready = (x) => !!x && !!(x.q || '').trim() && (editMode === 'choice' ? !!rightText(x) && x.o.filter((v) => v.trim()).length > 1 : true);
   function input(tag, value, ph, onInput) {
     const e = C.el(tag, 'field');
     e.value = value; e.placeholder = ph; e.dir = 'auto';
@@ -458,7 +461,7 @@
     const letters = C.letters();
     for (let i = 0; i < slots(); i++) {
       const list = editMode === 'choice' ? S.quiz : S.questions;
-      const x = list[i] || (editMode === 'choice' ? { q: '', o: ['', '', '', ''], c: -1 } : { q: '', a: '' });
+      const x = list[i] || (editMode === 'choice' ? { q: '', o: ['', '', '', ''], c: [] } : { q: '', a: '' });
       const card = C.el('section', 'card qedit');
       card.dataset.i = i;
       const h = C.el('h3', '', t('round') + ' ' + (i + 1));
@@ -473,10 +476,13 @@
         card.appendChild(C.el('p', 'muted', t('markCorrect')));
         x.o.forEach((val, k) => {
           const r = C.el('div', 'optrow');
-          const pick = C.el('button', 'pick o' + k + (x.c === k ? ' on' : ''), x.c === k ? '✓' : letters[k]);
+          const pick = C.el('button', 'pick o' + k + (rights(x).includes(k) ? ' on' : ''), rights(x).includes(k) ? '✓' : letters[k]);
           pick.addEventListener('click', () => {
-            entry(i).c = k; save(); renderQuestion(); refresh();
-            r.parentElement.querySelectorAll('.pick').forEach((p, m) => { p.classList.toggle('on', m === k); p.textContent = m === k ? '✓' : letters[m]; });
+            // كل لمسة تضيف الجواب إلى الصحيحة أو تزيله
+            const e = entry(i), list = rights(e), on = !list.includes(k);
+            e.c = on ? list.concat(k).sort() : list.filter((m) => m !== k);
+            save(); renderQuestion(); refresh();
+            pick.classList.toggle('on', on); pick.textContent = on ? '✓' : letters[k];
           });
           r.append(pick, input('input', val, t('optPh') + ' ' + letters[k], (v) => { entry(i).o[k] = v; refresh(); }));
           card.appendChild(r);
@@ -569,7 +575,7 @@
           id: newId(), name: str(x.name) || autoName(),
           total: Math.max(0, Math.min(99, parseInt(x.total, 10) || 0)),
           questions: (x.questions || []).map((q) => (q ? { q: str(q.q), a: str(q.a) } : null)),
-          quiz: (x.quiz || []).map((q) => (q ? { q: str(q.q), o: [0, 1, 2, 3].map((k) => str((q.o || [])[k])), c: q.c >= 0 && q.c < 4 ? Number(q.c) : -1 } : null))
+          quiz: (x.quiz || []).map((q) => (q ? { q: str(q.q), o: [0, 1, 2, 3].map((k) => str((q.o || [])[k])), c: rights(q) } : null))
         }));
         S.sets = S.sets.concat(sets);
         save(); renderSets();
@@ -662,7 +668,7 @@
       answerText: shown ? reveal.a : '',
       // الخيارات تظهر مع الإشارة، والصحيح منها لا يُرسل إلا بعد الجولة
       options: isChoice() ? (phase === 'go' && live ? live.options : shown && reveal.options ? reveal.options : null) : null,
-      correct: shown && reveal.options ? reveal.c : -1,
+      correct: shown && reveal.options ? reveal.c : null,
       picks: shown && reveal.picks ? reveal.picks : null,
       answered: isChoice() && phase === 'go' ? answered : null
     };
