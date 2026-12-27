@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>جرس المسابقات</title>
-<link rel="stylesheet" href="app.css?v=11">
+<link rel="stylesheet" href="app.css?v=12">
 <style>
 body{display:flex;flex-direction:column;gap:2vmin;padding:2.5vmin 3vmin;text-align:center;height:100vh;height:100dvh;overflow:hidden;font-size:clamp(14px,2.2vmin,30px)}
 /* أضواء خلفية متحركة */
@@ -49,11 +49,12 @@ body{display:flex;flex-direction:column;gap:2vmin;padding:2.5vmin 3vmin;text-ali
 .tm.turn{box-shadow:0 0 0 .6vmin #fff,0 0 5vmin rgba(255,255,255,.4);transform:translateY(-1vmin)}.tm.locked{opacity:.4}
 .bar{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}
 .bar:empty{display:none}
+@media (orientation:landscape){body:has(#board>:nth-child(7)) #lobby .qr{width:15vmin}body:has(#board>:nth-child(7)) #lobby h1{font-size:3vmin}body:has(#board>:nth-child(7)) #lobby .num{font-size:3.6vmin}#board:has(>:nth-child(7)){grid-auto-flow:row;grid-template-columns:repeat(5,1fr)}#board:has(>:nth-child(7)) .av svg{height:5vmin}#board:has(>:nth-child(7)) .tm b{font-size:4vmin}#board:has(>:nth-child(7)) .tm{font-size:.8em}}
 @media (orientation:portrait){#opts{grid-template-columns:1fr}#board{grid-auto-flow:row;grid-template-columns:1fr 1fr}body{overflow:auto;height:auto;min-height:100dvh}.side{width:auto}}
 </style>
 <link rel="preconnect" href="https://www.gstatic.com">
-<script src="common.js?v=11"></script>
-<script src="theme.js?v=11"></script>
+<script src="common.js?v=12"></script>
+<script src="theme.js?v=12"></script>
 </head>
 <body>
   <div class="glow a"></div><div class="glow b"></div>
@@ -73,11 +74,11 @@ body{display:flex;flex-direction:column;gap:2vmin;padding:2.5vmin 3vmin;text-ali
   <div class="bar"><span id="status" class="muted"></span><button class="btn" id="soundBtn" data-t="tapSound"></button><button class="btn primary" id="report" data-t="report" hidden></button></div>
 <script>C.setLang(C.lang);C.icons();Theme.apply(Theme.saved());</script>
 <script src="firebase-config.js"></script>
-<script src="net.js?v=11"></script>
-<script src="sounds.js?v=11"></script>
-<script src="moves.js?v=11"></script>
-<script src="fx.js?v=11"></script>
-<script src="qr.js?v=11"></script>
+<script src="net.js?v=12"></script>
+<script src="sounds.js?v=12"></script>
+<script src="moves.js?v=12"></script>
+<script src="fx.js?v=12"></script>
+<script src="qr.js?v=12"></script>
 <script>
 (function () {
   'use strict';

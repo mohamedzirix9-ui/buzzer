@@ -302,22 +302,22 @@ const SCENES = {
       + chip(98, m, t) + fig(m, t, d.me, 75, 180, 210) + txt(0, 450, w, esc(d.me.name), 30, '#fff') + txt(0, 520, w, T('goodLuck'), 26, '#ffe36b');
   } },
   tvstart: { w: 960, h: 540, bg: 'rgba(25,8,45,.88)', draw(t, d) {
-    const L = d.teams.slice(0, 6), n = L.length, slot = Math.min(230, 940 / n), sz = Math.min(170, slot * .78), left = (960 - slot * n) / 2;
+    const L = d.teams.slice(0, 10), n = L.length, slot = Math.min(230, 940 / n), sz = Math.min(170, slot * .78), left = (960 - slot * n) / 2;
     let s = rays(480, 290, 470, t * 25, 'rgba(180,140,255,.3)') + txt(0, 30, 960, T('matchStart'), 52, '#fff', `transform:scale(${back(seg(t, 0, .5))})`);
     L.forEach((tm, i) => { const x = left + slot * i + (slot - sz) / 2, k = back(seg(t, .15 + i * .15, .7 + i * .15)), m = mv(tm.move, 'eager');
-      if (t > .15 + i * .15) s += chip(140, m, t, x - 25, sz + 50) + fig(m, t, tm, x, 215 + (1 - k) * 300, sz, { aura: true }) + box(x - 8, 215 + sz * 1.19 + 14, sz + 16, 46, esc(tm.name), card + `text-align:center;line-height:46px;font-weight:900;font-size:22px;overflow:hidden`); });
+      if (t > .15 + i * .15) s += (n > 6 ? '' : chip(140, m, t, x - 25, sz + 50)) + fig(m, t, tm, x, 215 + (1 - k) * 300, sz, { aura: true }) + box(x - 8, 215 + sz * 1.19 + 14, sz + 16, 46, esc(tm.name), card + `text-align:center;line-height:46px;font-weight:900;font-size:${n > 6 ? 14 : 22}px;overflow:hidden`); });
     return s;
   } },
   tvwin: { w: 960, h: 540, bg: 'rgba(25,8,45,.86)', draw(t, d) {
-    const W = 960, wn = d.winners.slice(0, 6), ls = d.losers.slice(0, 6); let s = '';
+    const W = 960, wn = d.winners.slice(0, 10), ls = d.losers.slice(0, 10); let s = '';
     if (wn.length) {
       s += rays(480, 230, 460, t * 30, 'rgba(255,225,120,.55)');
-      const size = wn.length > 3 ? 125 : 180, gap = size + 30;
-      wn.forEach((tm, i) => { const x = 480 - (wn.length * gap) / 2 + i * gap + 15, m = mv(tm.move, 'joy'); s += fig(m, t + i * .2, tm, x, 130, size) + chip(72, m, t, x - 30, size + 60); });
+      const size = Math.min(wn.length > 3 ? 125 : 180, 930 / wn.length - 14), gap = size + (wn.length > 6 ? 12 : 30);
+      wn.forEach((tm, i) => { const x = 480 - (wn.length * gap) / 2 + i * gap + 15, m = mv(tm.move, 'joy'); s += fig(m, t + i * .2, tm, x, 130, size) + (wn.length > 5 ? '' : chip(72, m, t, x - 30, size + 60)); });
       s += box(130, 370, 700, 70, '🏅 ' + wn.map((x) => esc(x.name)).join(' · '), card + `text-align:center;line-height:70px;font-size:34px;font-weight:900;overflow:hidden;transform:scale(${back(seg(t, .1, .7))})`);
       [[180, 90, .2], [760, 100, .9]].forEach((m, i) => { if (t > m[2]) s += confetti(W, 540, t - m[2], 36, 20 + i, m[0], m[1]); });
     } else s += txt(0, 70, W, T('nobody'), 52, '#fff');
-    ls.forEach((tm, i) => { const sz = wn.length ? 74 : 150, m = mv(tm.move, 'sad'), x = wn.length ? 30 + i * 105 : 480 - (ls.length * 190) / 2 + i * 190 + 20; s += fig(m, t + i * .3, tm, x, wn.length ? 445 : 210, sz, { quiet: !!wn.length }) + (wn.length ? '' : chip(160, m, t, x - 20, sz + 40)); });
+    ls.forEach((tm, i) => { const sz = wn.length ? 74 : Math.min(150, 940 / ls.length - 8), m = mv(tm.move, 'sad'), step = Math.min(190, 940 / ls.length), x = wn.length ? 30 + i * Math.min(105, 900 / ls.length) : 480 - (ls.length * step) / 2 + i * step + 4; s += fig(m, t + i * .3, tm, x, wn.length ? 445 : 210, sz, { quiet: !!wn.length }) + (wn.length || ls.length > 5 ? '' : chip(160, m, t, x - 20, sz + 40)); });
     return s;
   } },
   rank: { w: 960, h: 540, bg: 'rgba(25,8,45,.8)', draw(t, d) {
@@ -335,8 +335,8 @@ const SCENES = {
       if (up > 0 && t > 2.4 && t < 5.6) s += rays(x + bw / 2, y - 80, 150, t * 60, 'rgba(255,235,140,.75)');
       const shown = Math.abs(val - tm.score) < .05 ? tm.score : Math.round(val);
       s += box(x, y, bw, h, `<div style="font-size:30px;padding-top:2px">${shown}</div>`, `background:linear-gradient(180deg,${col(tm.color)},#2a1030);border-radius:18px 18px 0 0;color:#fff;text-align:center;font-weight:900;border:3px solid #fffaf2;border-bottom:0`)
-        + box(x - 4, H - 46, bw + 8, 36, esc(tm.name), card + `border-radius:12px;text-align:center;line-height:36px;font-size:${n > 4 ? 15 : 19}px;font-weight:900;overflow:hidden;text-overflow:ellipsis`)
-        + (t > 2.6 && tm.move ? fig(mv(tm.move), t - 2.6, tm, x + (bw - asz) / 2, y - asz * 1.17 - hop, asz, { amp: .45 }) + (t > 3.6 ? chip(y - asz * 1.17 - hop - 26, mv(tm.move), t, x - 16, bw + 32, 13) : '') : box(x + (bw - asz) / 2, y - asz * 1.17 - hop - jump, asz, asz * 1.2, who(tm, mood, asz)));
+        + box(x - 4, H - 46, bw + 8, 36, esc(tm.name), card + `border-radius:12px;text-align:center;line-height:36px;font-size:${n > 7 ? 12 : n > 4 ? 15 : 19}px;font-weight:900;overflow:hidden;text-overflow:ellipsis`)
+        + (t > 2.6 && tm.move ? fig(mv(tm.move), t - 2.6, tm, x + (bw - asz) / 2, y - asz * 1.17 - hop, asz, { amp: .45 }) + (t > 3.6 && n <= 6 ? chip(y - asz * 1.17 - hop - 26, mv(tm.move), t, x - 16, bw + 32, 13) : '') : box(x + (bw - asz) / 2, y - asz * 1.17 - hop - jump, asz, asz * 1.2, who(tm, mood, asz)));
       if (t > 3.3 && up) s += box(x + bw - 30, y - 34, 56, 34, (up > 0 ? '▲ ' : '▼ ') + Math.abs(up), `background:${up > 0 ? '#0e9f6e' : '#d6334c'};color:#fff;font-weight:900;font-size:19px;border-radius:99px;text-align:center;line-height:30px;transform:scale(${back(seg(t, 3.3, 3.8))});border:2px solid #fff;direction:ltr`);
     });
     const lead = L[r1[0]], solo = n > 1 && lead.score > L[r1[1]].score && lead.score > 0;
@@ -364,7 +364,8 @@ const SCENES = {
       s += box(160, 16, 640, 70, '🏆 ' + rank.filter((x) => d.winners.includes(x.n)).map((x) => esc(x.name)).join(' · '), card + `text-align:center;line-height:70px;font-size:32px;font-weight:900;overflow:hidden;transform:scale(${back(seg(t, 3.8, 4.4))})`);
       [[150, 130, 3.8], [820, 140, 4.1], [300, 220, 4.6], [690, 200, 5], [480, 120, 4.3]].forEach(([fx, fy, dl], i) => { if (t > dl) s += confetti(960, H, ((t - dl) % 3.2), 45, 40 + i, fx, fy); });
     }
-    rank.slice(3, 6).forEach((tm, k) => { const x = [30, 830, 790][k], y = [H - 190, H - 190, H - 370][k]; if (t > 3.2 + k * .3) s += fig(mv(tm.move, 'sport'), t, tm, x, y, 100, { amp: .5 }) + box(x - 10, y + 124, 120, 30, esc(tm.name) + ' · ' + tm.score, card + 'text-align:center;line-height:30px;font-weight:900;font-size:15px;overflow:hidden'); });
+    const small = rank.length > 6, z = small ? 68 : 100;
+    rank.slice(3, 10).forEach((tm, k) => { const x = small ? [20, 872, 108, 784, 20, 872, 108][k] : [30, 830, 790][k], y = small ? H - (k < 4 ? 140 : 270) : [H - 190, H - 190, H - 370][k]; if (t > 3.2 + k * .3) s += fig(mv(tm.move, 'sport'), t, tm, x, y, z, { amp: .5 }) + box(x - (small ? 8 : 10), y + z * 1.24, small ? 84 : 120, 30, esc(tm.name) + ' · ' + tm.score, card + 'text-align:center;line-height:30px;font-weight:900;font-size:15px;overflow:hidden'); });
     return s;
   } },
   banner: { w: 360, h: 300, bg: 'transparent', draw(t, d) {

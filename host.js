@@ -777,7 +777,7 @@
       }
       list.appendChild(r);
     });
-    $('addTeam').disabled = S.teams.length >= 6;
+    $('addTeam').disabled = S.teams.length >= 10;
   }
   function fillSettings() {
     document.querySelectorAll('[data-k]').forEach((el) => {
@@ -822,7 +822,7 @@
     S.mode = b.dataset.mode; reveal = null; showAnswer = false;
     save(); render();
   }));
-  $('addTeam').addEventListener('click', () => { if (S.teams.length < 6) { S.teams.push(newTeam(S.teams.length)); save(); renderTeams(); render(); } });
+  $('addTeam').addEventListener('click', () => { if (S.teams.length < 10) { S.teams.push(newTeam(S.teams.length)); save(); renderTeams(); render(); } });
   document.querySelectorAll('#langSeg button').forEach((b) => b.addEventListener('click', () => {
     // الأسماء الافتراضية تتبع اللغة
     const defaultsNames = S.teams.map((x, i) => x.name === t('team') + ' ' + (i + 1));

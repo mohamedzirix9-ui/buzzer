@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>جرس المسابقات</title>
-<link rel="stylesheet" href="app.css?v=11">
+<link rel="stylesheet" href="app.css?v=12">
 <style>
 html,body{height:100dvh;overflow:hidden;user-select:none;-webkit-user-select:none}
 body{display:flex;flex-direction:column;gap:10px;padding:10px}
@@ -13,6 +13,8 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
 .sc span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sc b{display:block;font-size:1.4rem;direction:ltr}
 .sc.me{outline:2px solid #fff}
+.scores:has(>.sc:nth-child(7)){display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.scores:has(>.sc:nth-child(7)) .av svg{height:24px}.scores:has(>.sc:nth-child(7)) b{font-size:1rem}
 #status{text-align:center;font-size:.8rem;font-weight:800;color:var(--muted)}#status.bad{color:#ff9aae}
 #q{text-align:center;font-weight:900;font-size:1.15rem;max-height:26dvh;overflow-y:auto;white-space:pre-wrap}
 #buzz{flex:1;min-height:0;border-radius:40px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center;box-shadow:inset 0 -12px 0 rgba(0,0,0,.25),0 14px 36px rgba(0,0,0,.4)}
@@ -36,13 +38,14 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
 #opts button:disabled{opacity:.35}#opts button.sel,#opts button.good{opacity:1;box-shadow:0 0 0 5px #fff inset}
 #opts button.bad{opacity:1;filter:grayscale(.6)}
 #msg{text-align:center;font-weight:900;font-size:1.2rem}
-#picker{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;justify-content:center}
+#picker{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;justify-content:safe center}
+#picker:has(>button:nth-of-type(7)){display:grid;grid-template-columns:1fr 1fr;align-content:start}#picker:has(>button:nth-of-type(7)) h1{grid-column:1/-1}
 #picker h1{text-align:center;font-size:1.5rem}
-#picker button{min-height:72px;border-radius:22px;color:#fff;font-weight:900;font-size:1.3rem}
+#picker button{flex-shrink:0;min-height:72px;border-radius:22px;color:#fff;font-weight:900;font-size:1.3rem}
 </style>
 <link rel="preconnect" href="https://www.gstatic.com">
-<script src="common.js?v=11"></script>
-<script src="theme.js?v=11"></script>
+<script src="common.js?v=12"></script>
+<script src="theme.js?v=12"></script>
 </head>
 <body>
   <div class="scores" id="scores"></div>
@@ -56,11 +59,11 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
   <button id="change" hidden></button>
 <script>C.setLang(C.lang);C.icons();Theme.apply(Theme.saved());</script>
 <script src="firebase-config.js"></script>
-<script src="net.js?v=11"></script>
-<script src="sounds.js?v=11"></script>
-<script src="moves.js?v=11"></script>
-<script src="fx.js?v=11"></script>
-<script src="qr.js?v=11"></script>
+<script src="net.js?v=12"></script>
+<script src="sounds.js?v=12"></script>
+<script src="moves.js?v=12"></script>
+<script src="fx.js?v=12"></script>
+<script src="qr.js?v=12"></script>
 <script>
 (function () {
   'use strict';

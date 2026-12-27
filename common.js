@@ -63,7 +63,7 @@
     th_classic:['أصلي','Original','Original'], th_neon:['نيون','Néon','Neon'], th_formal:['رسمي','Sobre','Formal'], th_gold:['ذهبي','Or','Gold']
   };
   const LANGS = ['ar', 'fr', 'en'];
-  const C = { lang: 'ar', COLORS: ['#0284c7', '#e11d48', '#059669', '#7c3aed', '#ea580c', '#db2777'], TONES: ['classic', 'horn', 'chime', 'laser', 'whistle', 'metal'] };
+  const C = { lang: 'ar', COLORS: ['#0284c7', '#e11d48', '#059669', '#7c3aed', '#ea580c', '#db2777', '#ca8a04', '#0891b2', '#4f46e5', '#65a30d'], TONES: ['classic', 'horn', 'chime', 'laser', 'whistle', 'metal'] };
   try { C.lang = localStorage.getItem('buzzer_lang') || 'ar'; } catch (e) {}
 
   C.$ = (id) => document.getElementById(id);
@@ -145,12 +145,12 @@
     text(tie ? C.t('draw') : C.t('champion'), 385, 44, '#a5aed0');
     text(tie ? ranked.filter((x) => x.score === ranked[0].score).map((x) => x.name).join(' · ') : ranked[0].name, 480, 82, '#fff');
     ranked.forEach((tm, i) => {
-      const y = 550 + i * 100;
-      g.fillStyle = tm.color; g.beginPath(); g.rect(90, y, 900, 82); g.fill();
-      g.font = '900 42px system-ui, Tahoma, Arial'; g.fillStyle = '#fff';
-      g.textAlign = 'left'; g.direction = 'ltr'; g.fillText((i + 1) + '.', 120, y + 56); g.direction = C.lang === 'ar' ? 'rtl' : 'ltr';
-      g.textAlign = 'center'; g.fillText(tm.name, 540, y + 56, 580);
-      g.textAlign = 'right'; g.direction = 'ltr'; g.fillText(String(tm.score), 960, y + 56);
+      const step = Math.min(100, 630 / ranked.length), bh = step * .84, y = 550 + i * step, base = y + bh * .68;
+      g.fillStyle = tm.color; g.beginPath(); g.rect(90, y, 900, bh); g.fill();
+      g.font = '900 ' + Math.min(42, bh * .6) + 'px system-ui, Tahoma, Arial'; g.fillStyle = '#fff';
+      g.textAlign = 'left'; g.direction = 'ltr'; g.fillText((i + 1) + '.', 120, base); g.direction = C.lang === 'ar' ? 'rtl' : 'ltr';
+      g.textAlign = 'center'; g.fillText(tm.name, 540, base, 580);
+      g.textAlign = 'right'; g.direction = 'ltr'; g.fillText(String(tm.score), 960, base);
       g.textAlign = 'center'; g.direction = C.lang === 'ar' ? 'rtl' : 'ltr';
     });
     if (data.fastest && data.fastest.name) text(C.t('fastest') + ': ' + data.fastest.name + ' (' + data.fastest.time + ' ' + C.t('sec') + ')', 1220, 38, '#ffc83d');
