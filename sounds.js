@@ -4,7 +4,7 @@
   'use strict';
   const cache = {};
   const files = {};
-  const SFX = ['applause', 'correct', 'wrong', 'drum'];
+  const SFX = ['applause', 'correct', 'wrong', 'drum', 'fx_win', 'fx_lose', 'fx_tv', 'fx_rank', 'fx_champ'];
 
   function make(ctx, seconds, fill) {
     const sr = ctx.sampleRate;
@@ -48,7 +48,52 @@
     });
   }
 
+  // نغمة موسيقية بتوافقيات بسيطة
+  function note(d, sr, at, f, dur, gain, bright) {
+    add(d, sr, at, dur, (t) => {
+      const w = 2 * Math.PI * f * t;
+      return gain * (Math.sin(w) + (bright || 0.3) * Math.sin(2 * w) + (bright || 0.3) * 0.5 * Math.sin(3 * w)) * Math.min(1, t / 0.008) * Math.min(1, (dur - t) / (dur * 0.35));
+    });
+  }
+  const sparkle = (d, sr, at, n, gain) => { for (let i = 0; i < n; i++) note(d, sr, at + i * 0.06, 1568 * Math.pow(2, ((i * 5) % 12) / 12), 0.22, gain, 0.05); };
+  function thump(d, sr, at, gain) { add(d, sr, at, 0.45, (x) => gain * Math.sin(2 * Math.PI * (55 + 70 * Math.exp(-x / 0.04)) * x) * Math.exp(-x / 0.13)); }
+  function crash(d, sr, at, gain) { let last = 0; add(d, sr, at, 1.3, (x) => { const n = noise(), hp = n - last; last = n; return gain * hp * Math.exp(-x / 0.38); }); }
+
   const recipes = {
+    // فوز الفريق: نغمة صاعدة ثم وتر فرح ولمعان
+    fx_win: (ctx) => make(ctx, 2.4, (d, sr) => {
+      [523, 659, 784, 1047].forEach((f, i) => note(d, sr, i * 0.11, f, 0.2, 0.5));
+      [523, 659, 784, 1047].forEach((f) => note(d, sr, 0.52, f, 1.1, 0.28));
+      thump(d, sr, 0.52, 0.8); sparkle(d, sr, 0.75, 16, 0.14);
+    }),
+    // الخسارة: أربع نغمات هابطة مع ارتجاف في الأخيرة
+    fx_lose: (ctx) => make(ctx, 2.0, (d, sr) => {
+      [[0, 392, 0.32], [0.34, 370, 0.32], [0.68, 349, 0.32]].forEach(([at, f, dur]) => note(d, sr, at, f, dur, 0.5, 0.6));
+      let ph = 0;
+      add(d, sr, 1.02, 0.95, (t) => { ph += 2 * Math.PI * (330 - 40 * t + 9 * Math.sin(2 * Math.PI * 6 * t)) / sr; return 0.5 * (Math.sin(ph) + 0.6 * Math.sin(2 * ph) + 0.3 * Math.sin(3 * ph)) * Math.min(1, t / 0.02) * Math.min(1, (0.95 - t) / 0.3); });
+    }),
+    // احتفال التلفاز
+    fx_tv: (ctx) => make(ctx, 2.2, (d, sr) => {
+      [[0, 784], [0.14, 784], [0.28, 784], [0.44, 1047]].forEach(([at, f], i) => { note(d, sr, at, f, i === 3 ? 0.9 : 0.12, 0.45, 0.5); note(d, sr, at, f * 0.75, i === 3 ? 0.9 : 0.12, 0.25, 0.5); });
+      thump(d, sr, 0.44, 0.9); crash(d, sr, 0.44, 0.35); sparkle(d, sr, 0.9, 12, 0.12);
+    }),
+    // الترتيب: عدّ صاعد مع نمو الأعمدة، ثم انزلاق، ثم رنّتان وتاج
+    fx_rank: (ctx) => make(ctx, 6.0, (d, sr) => {
+      for (let i = 0; i < 14; i++) note(d, sr, 0.8 + i * 0.115, 330 * Math.pow(2, i / 14), 0.08, 0.3, 0.2);
+      let ph = 0;
+      add(d, sr, 2.4, 1.0, (t) => { ph += 2 * Math.PI * (260 + 900 * t * t) / sr; return 0.3 * Math.sin(ph) * Math.sin(Math.PI * t) + noise() * 0.07 * Math.sin(Math.PI * t); });
+      note(d, sr, 3.35, 988, 0.35, 0.4); note(d, sr, 3.55, 1319, 0.6, 0.4); thump(d, sr, 3.35, 0.7);
+      [659, 784, 1047].forEach((f) => note(d, sr, 4.5, f, 1.2, 0.25)); crash(d, sr, 4.5, 0.2); sparkle(d, sr, 4.55, 14, 0.12);
+    }),
+    // التتويج: طبل، ضربة لكل مرتبة، ثم لحن البطل
+    fx_champ: (ctx) => make(ctx, 7.4, (d, sr) => {
+      for (let t = 0; t < 2.55; t += 0.045) snare(d, sr, t, 0.06 + 0.22 * Math.pow(t / 2.55, 2));
+      thump(d, sr, 0.6, 0.6); note(d, sr, 0.6, 392, 0.3, 0.35);
+      thump(d, sr, 1.4, 0.8); note(d, sr, 1.4, 523, 0.3, 0.4);
+      thump(d, sr, 2.6, 1.2); crash(d, sr, 2.6, 0.45); note(d, sr, 2.6, 659, 0.6, 0.45);
+      [[3.7, 523, .18], [3.9, 523, .18], [4.1, 523, .18], [4.3, 698, .7], [5.05, 659, .22], [5.3, 698, .22], [5.55, 880, 1.6]].forEach(([at, f, dur]) => { note(d, sr, at, f, dur, 0.4, 0.55); note(d, sr, at, f * 0.667, dur, 0.22, 0.4); });
+      thump(d, sr, 5.55, 1.0); crash(d, sr, 5.55, 0.45); sparkle(d, sr, 5.7, 22, 0.1);
+    }),
     applause: (ctx) => make(ctx, 3.4, (d, sr) => {
       for (let p = 0; p < 55; p++) {
         const freq = 700 + Math.random() * 1900, rate = 3 + Math.random() * 2.5, amp = 0.3 + Math.random() * 0.7;
@@ -101,6 +146,7 @@
     g.gain.value = vol;
     src.connect(g); g.connect(ctx.destination);
     src.start(ctx.currentTime + delay);
+    return src;
   }
 
   function tones(ctx, id, vol, delay) {
@@ -190,7 +236,7 @@
       if (!ctx) return;
       const v = Math.max(0.05, Math.min(1, vol)), d = Math.max(0, delay || 0);
       try {
-        if (SFX.indexOf(name) >= 0) playBuffer(ctx, name, v, d);
+        if (SFX.indexOf(name) >= 0) return playBuffer(ctx, name, v, d);
         else tones(ctx, name, v, d);
       } catch (e) {}
     },
@@ -199,6 +245,7 @@
       if (!ctx || this.ready) return;
       this.ready = true;
       SFX.forEach((name, i) => {
+        if (name.indexOf('fx_') === 0) return; // تُولَّد عند أول استعمال
         setTimeout(() => { try { if (!cache[name]) cache[name] = recipes[name](ctx); } catch (e) {} }, 120 * i);
         if (location.protocol.indexOf('http') !== 0) return;
         fetch(name + '.mp3').then((r) => (r.ok ? r.arrayBuffer() : null)).then((a) => a && ctx.decodeAudioData(a, (b) => { files[name] = b; })).catch(() => {});

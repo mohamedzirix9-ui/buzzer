@@ -702,7 +702,7 @@
       lang: S.lang, theme: S.theme, phase, goId, startAt, endsAt, turn, turnTeam, turnEndsAt, elapsed, early: S.early,
       locked, teams, winners, round: roundLabel(), played: S.round, fastest: S.fastest,
       // السؤال لا يُرسل إلا بعد إشارة الانطلاق، والجواب لا يُرسل إلا بعد الجولة
-      mode: S.mode, anti: S.anti, fx,
+      mode: S.mode, anti: S.anti, quiet: !S.sound, fx,
       question: open ? (q ? q.q : '') : (reveal ? reveal.q : ''),
       answerText: shown ? reveal.a : '',
       // الخيارات تظهر مع الإشارة، والصحيح منها لا يُرسل إلا بعد الجولة

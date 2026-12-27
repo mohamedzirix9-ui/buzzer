@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>جرس المسابقات</title>
-<link rel="stylesheet" href="app.css?v=7">
+<link rel="stylesheet" href="app.css?v=8">
 <style>
 html,body{height:100dvh;overflow:hidden;user-select:none;-webkit-user-select:none}
 body{display:flex;flex-direction:column;gap:10px;padding:10px}
@@ -54,12 +54,12 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
 <script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-database-compat.js"></script>
 <script src="firebase-config.js"></script>
-<script src="net.js?v=7"></script>
-<script src="sounds.js?v=7"></script>
-<script src="common.js?v=7"></script>
-<script src="theme.js?v=7"></script>
-<script src="fx.js?v=7"></script>
-<script src="qr.js?v=7"></script>
+<script src="net.js?v=8"></script>
+<script src="sounds.js?v=8"></script>
+<script src="common.js?v=8"></script>
+<script src="theme.js?v=8"></script>
+<script src="fx.js?v=8"></script>
+<script src="qr.js?v=8"></script>
 <script>
 (function () {
   'use strict';
@@ -164,6 +164,7 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
 
   // حركة الفوز أو الخسارة على هاتف الفريق
   function playFx() {
+    Fx.mute(view && view.quiet);
     if (!view) return;
     const e = view.fx;
     const me = C.teamList(view).find((d) => d.n === team);
