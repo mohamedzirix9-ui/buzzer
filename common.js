@@ -57,6 +57,7 @@
     leftPage:['غادرتم الصفحة','Vous avez quitté la page','You left the page'], h_left:['غادر الصفحة','A quitté la page','Left the page'], seeScreen:['📺 السؤال في شاشة الجمهور','📺 Question sur l’écran public','📺 See the audience screen'],
     setupTitle:['جهزوا فريقكم','Préparez votre équipe','Set up your team'], teamName:['اسم الفريق','Nom de l’équipe','Team name'], ready:['جاهزون! ✓','Prêts ! ✓','Ready! ✓'], editTeam:['تعديل الاسم والشكل','Modifier nom et avatar','Edit name & avatar'],
     tab_a:['الحيوان','Animal','Pet'], tab_h:['القبعة','Chapeau','Hat'], tab_g:['النظارة','Lunettes','Glasses'], tab_c:['الملابس','Habits','Clothes'], tab_s:['الحذاء','Chaussures','Shoes'],
+    toFirst:['أنتم في الصدارة!','Vous êtes en tête !','You are first!'], wentUp:['تقدمتم في الترتيب','Vous montez','You moved up'], wentDown:['تراجعتم في الترتيب','Vous descendez','You moved down'], matchStart:['بدأت المباراة!','C\'est parti !','Match on!'], goodLuck:['بالتوفيق 🍀','Bonne chance 🍀','Good luck 🍀'],
     wellDone:['أحسنتم!','Bravo !','Well done!'], hardLuck:['حظ أوفر','Pas de chance','Hard luck'], nextRound:['الجولة القادمة لكم','La prochaine est pour vous','The next one is yours'], ranking:['ترتيب الفرق','Classement','Ranking'], leads:['في الصدارة!','en tête !','in the lead!'],
     themes:['مظهر الموقع','Thème du site','Site theme'],
     th_classic:['أصلي','Original','Original'], th_neon:['نيون','Néon','Neon'], th_formal:['رسمي','Sobre','Formal'], th_gold:['ذهبي','Or','Gold']

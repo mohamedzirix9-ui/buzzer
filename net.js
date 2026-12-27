@@ -43,6 +43,13 @@
     return true;
   };
 
+  // تحميل Firebase بعد ظهور الواجهة، حتى لا تنتظر الصفحة الشبكة فتبقى فارغة
+  Net.load = (done) => {
+    const base = 'https://www.gstatic.com/firebasejs/12.15.0/firebase-';
+    const add = (name, next) => { const x = document.createElement('script'); x.src = base + name + '-compat.js'; x.onload = next; x.onerror = done; document.head.appendChild(x); };
+    if (window.firebase && window.firebase.database) done();
+    else add('app', () => add('database', done));
+  };
   Net.room = (code, path) => Net.db.ref('rooms/' + code + (path ? '/' + path : ''));
   window.Net = Net;
 })();

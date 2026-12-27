@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>جرس المسابقات</title>
-<link rel="stylesheet" href="app.css?v=8">
+<link rel="stylesheet" href="app.css?v=11">
 <style>
 body{display:flex;flex-direction:column;gap:2vmin;padding:2.5vmin 3vmin;text-align:center;height:100vh;height:100dvh;overflow:hidden;font-size:clamp(14px,2.2vmin,30px)}
 /* أضواء خلفية متحركة */
@@ -51,6 +51,9 @@ body{display:flex;flex-direction:column;gap:2vmin;padding:2.5vmin 3vmin;text-ali
 .bar:empty{display:none}
 @media (orientation:portrait){#opts{grid-template-columns:1fr}#board{grid-auto-flow:row;grid-template-columns:1fr 1fr}body{overflow:auto;height:auto;min-height:100dvh}.side{width:auto}}
 </style>
+<link rel="preconnect" href="https://www.gstatic.com">
+<script src="common.js?v=11"></script>
+<script src="theme.js?v=11"></script>
 </head>
 <body>
   <div class="glow a"></div><div class="glow b"></div>
@@ -68,15 +71,13 @@ body{display:flex;flex-direction:column;gap:2vmin;padding:2.5vmin 3vmin;text-ali
   </div>
   <div id="board"></div>
   <div class="bar"><span id="status" class="muted"></span><button class="btn" id="soundBtn" data-t="tapSound"></button><button class="btn primary" id="report" data-t="report" hidden></button></div>
-<script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-database-compat.js"></script>
+<script>C.setLang(C.lang);C.icons();Theme.apply(Theme.saved());</script>
 <script src="firebase-config.js"></script>
-<script src="net.js?v=8"></script>
-<script src="sounds.js?v=8"></script>
-<script src="common.js?v=8"></script>
-<script src="theme.js?v=8"></script>
-<script src="fx.js?v=8"></script>
-<script src="qr.js?v=8"></script>
+<script src="net.js?v=11"></script>
+<script src="sounds.js?v=11"></script>
+<script src="moves.js?v=11"></script>
+<script src="fx.js?v=11"></script>
+<script src="qr.js?v=11"></script>
 <script>
 (function () {
   'use strict';
@@ -89,14 +90,17 @@ body{display:flex;flex-direction:column;gap:2vmin;padding:2.5vmin 3vmin;text-ali
     if (!view) return;
     const e = view.fx;
     const champion = view.phase === 'champion';
-    const podium = () => Fx.play('champ', { teams: list, winners: list.filter((d) => view.winners && view.winners[d.n]).map((d) => d.n) }, { bottom: 70 });
+    const ended = (d) => Object.assign({}, d, { move: e && e.end && e.end[d.n] });
+    const podium = () => Fx.play('champ', { teams: list.map(ended), winners: list.filter((d) => view.winners && view.winners[d.n]).map((d) => d.n) }, { bottom: 70 });
     if (lastFx === null) lastFx = e ? e.id : '';
     else if (e && e.id !== lastFx) {
       lastFx = e.id;
-      const pick = (ids) => Object.values(ids || {}).map((n) => list.find((d) => d.n === n)).filter(Boolean);
+      const move = (d) => e.moods && e.moods[d.n];
+      if (e.kind === 'start') { Fx.play('tvstart', { teams: list.map((d) => Object.assign({}, d, { move: move(d) })) }, { duration: 3.9 }); return; }
+      const pick = (ids) => Object.values(ids || {}).map((n) => list.find((d) => d.n === n)).filter(Boolean).map((d) => Object.assign({}, d, { move: move(d) }));
       const winners = pick(e.winners), losers = pick(e.losers);
       const before = e.before || {};
-      const teams = list.map((d) => Object.assign({}, d, { before: before[d.n] !== undefined && before[d.n] !== null ? before[d.n] : d.score }));
+      const teams = list.map((d) => Object.assign({}, d, { move: move(d), before: before[d.n] !== undefined && before[d.n] !== null ? before[d.n] : d.score }));
       const changed = teams.some((d) => d.before !== d.score);
       const after = champion ? () => { champOn = 'on'; podium(); } : changed ? () => Fx.play('rank', { teams }, { duration: 7 }) : null;
       if (champion) champOn = 'soon';
@@ -228,13 +232,14 @@ body{display:flex;flex-direction:column;gap:2vmin;padding:2.5vmin 3vmin;text-ali
   $('code').textContent = $('codeBig').textContent = room;
   if (room.length === 6) $('qr').innerHTML = $('qrBig').innerHTML = QR.svg(C.url('player.html', room));
   Net.onStatus(render);
-  if (room.length === 6 && Net.init()) {
+  if (room.length === 6) Net.load(() => {
+    if (!Net.init()) return;
     C.listenSfx(room);
     Net.room(room, 'view').on('value', (s) => { view = s.val(); render(); }, Net.denied);
     Net.room(room, 'host/online').on('value', (s) => { hostOnline = s.val() === true; render(); }, Net.denied);
     Net.room(room, 'players').on('value', (s) => { players = s.val() || {}; render(); }, Net.denied);
     setInterval(render, 200);
-  }
+  });
 })();
 </script>
 </body>

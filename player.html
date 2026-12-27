@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>جرس المسابقات</title>
-<link rel="stylesheet" href="app.css?v=8">
+<link rel="stylesheet" href="app.css?v=11">
 <style>
 html,body{height:100dvh;overflow:hidden;user-select:none;-webkit-user-select:none}
 body{display:flex;flex-direction:column;gap:10px;padding:10px}
@@ -40,6 +40,9 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
 #picker h1{text-align:center;font-size:1.5rem}
 #picker button{min-height:72px;border-radius:22px;color:#fff;font-weight:900;font-size:1.3rem}
 </style>
+<link rel="preconnect" href="https://www.gstatic.com">
+<script src="common.js?v=11"></script>
+<script src="theme.js?v=11"></script>
 </head>
 <body>
   <div class="scores" id="scores"></div>
@@ -51,15 +54,13 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
   <div id="setup" hidden></div>
   <button id="edit" hidden></button>
   <button id="change" hidden></button>
-<script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-database-compat.js"></script>
+<script>C.setLang(C.lang);C.icons();Theme.apply(Theme.saved());</script>
 <script src="firebase-config.js"></script>
-<script src="net.js?v=8"></script>
-<script src="sounds.js?v=8"></script>
-<script src="common.js?v=8"></script>
-<script src="theme.js?v=8"></script>
-<script src="fx.js?v=8"></script>
-<script src="qr.js?v=8"></script>
+<script src="net.js?v=11"></script>
+<script src="sounds.js?v=11"></script>
+<script src="moves.js?v=11"></script>
+<script src="fx.js?v=11"></script>
+<script src="qr.js?v=11"></script>
 <script>
 (function () {
   'use strict';
@@ -113,6 +114,7 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
     tab = 'a'; setupKey = '';
     render();
   }
+  let gridTop = 0, lastTab = '';
   function renderSetup() {
     const box = $('setup');
     box.hidden = !draft;
@@ -130,7 +132,9 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
       b.addEventListener('click', () => { tab = k; renderSetup(); });
       tabs.appendChild(b);
     });
-    const grid = C.el('div', 'grid');
+    const grid = C.el('div', 'grid'), keep = tab === lastTab ? gridTop : 0;
+    lastTab = tab;
+    grid.addEventListener('scroll', () => { gridTop = grid.scrollTop; });
     Fx.parts[tab].forEach((v) => {
       const av = Object.assign({}, draft.av); av[tab] = v;
       const b = C.el('button', draft.av[tab] === v ? 'on' : ''); b.dataset.part = v;
@@ -147,6 +151,7 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
       draft = null; C.audio(); render();
     });
     box.append(C.el('h1', '', C.t('setupTitle')), pic, name, tabs, grid, ok);
+    grid.scrollTop = keep;
     return true;
   }
   // الخروج من الصفحة أثناء الجولة
@@ -173,18 +178,22 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
       lastFx = e.id;
       const has = (list) => !!list && Object.values(list).includes(team);
       const champ = view.phase === 'champion';
-      if (!champ && has(e.winners)) { Fx.play('win', { me, pts: e.pts }, { duration: 3.6 }); if (navigator.vibrate) navigator.vibrate([60, 50, 60, 50, 160]); }
-      else if (!champ && has(e.losers)) Fx.play('lose', { me, none: view.picks && view.picks[team] === undefined && view.mode === 'choice', left: !!flagged && flagged === goId }, { duration: 3.2 });
+      const move = e.moods && e.moods[team], p = e.place && e.place[team];
+      const after = p ? () => Fx.play('place', { me, rank: p.rank, was: p.was, move: p.move }, { duration: 3.4 }) : null;
+      if (e.kind === 'start') Fx.play('start', { me, move }, { duration: 3.8 });
+      else if (!champ && has(e.winners)) { Fx.play('win', { me, pts: e.pts, move }, { duration: 3.6, next: after }); if (navigator.vibrate) navigator.vibrate([60, 50, 60, 50, 160]); }
+      else if (!champ && has(e.losers)) Fx.play('lose', { me, move, none: view.picks && view.picks[team] === undefined && view.mode === 'choice', left: !!flagged && flagged === goId }, { duration: 3.2, next: after });
+      else if (!champ && after) after();
     }
     if (view.phase === 'champion' && me) {
       if (Fx.kind() !== 'champwin' && !champShown) {
         champShown = true;
         const won = !!(view.winners && view.winners[team]);
         const names = C.teamList(view).filter((d) => view.winners && view.winners[d.n]).map((d) => d.name).join(' · ');
-        Fx.play(won ? 'win' : 'lose', { me, champion: won ? true : names }, { duration: 8 });
+        Fx.play(won ? 'win' : 'lose', { me, champion: won ? true : names, move: e && e.end && e.end[team] }, { duration: 8 });
       }
     } else champShown = false;
-    if (view.phase === 'armed') Fx.stop();
+    if (view.phase === 'armed' || view.phase === 'go') Fx.stop();
   }
   let champShown = false;
 
@@ -346,7 +355,8 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
   document.addEventListener('pointerup', () => { const was = C.audioReady(); C.audio(); C.awake(); if (!was) setTimeout(render, 200); });
 
   Net.onStatus(render);
-  if (room.length === 6 && Net.init()) {
+  if (room.length === 6) Net.load(() => {
+    if (!Net.init()) return;
     let was = false;
     Net.onStatus(() => {
       if (Net.connected && !was) claim();
@@ -368,7 +378,7 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
       render();
     }, Net.denied);
     setInterval(() => { if (view && view.turnEndsAt && view.phase === 'answer') render(); }, 300);
-  }
+  });
 })();
 </script>
 </body>

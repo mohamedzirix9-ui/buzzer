@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>جرس المسابقات</title>
-<link rel="stylesheet" href="app.css?v=8">
+<link rel="stylesheet" href="app.css?v=11">
 <style>
 .wrap{padding-bottom:230px;display:flex;flex-direction:column;gap:12px}
 .top{display:flex;gap:8px;align-items:center}
@@ -57,6 +57,9 @@ textarea.qin{min-height:64px}
 .mini{display:inline-block;vertical-align:middle;margin:0;margin-inline-end:6px;flex-shrink:0}
 .teamstat{align-items:center;display:flex;justify-content:space-between;font-weight:800;padding:6px 0}
 </style>
+<link rel="preconnect" href="https://www.gstatic.com">
+<script src="common.js?v=11"></script>
+<script src="theme.js?v=11"></script>
 </head>
 <body>
 <main class="wrap">
@@ -153,15 +156,14 @@ textarea.qin{min-height:64px}
     <button class="btn bad" id="reset" data-t="reset"></button>
   </div>
 </div></div>
-<script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-database-compat.js"></script>
+<script>C.setLang(C.lang);C.icons();Theme.apply(Theme.saved());</script>
 <script src="firebase-config.js"></script>
-<script src="net.js?v=8"></script>
-<script src="sounds.js?v=8"></script>
-<script src="common.js?v=8"></script>
-<script src="theme.js?v=8"></script>
-<script src="fx.js?v=8"></script>
-<script src="qr.js?v=8"></script>
-<script src="host.js?v=8"></script>
+<script src="net.js?v=11"></script>
+<script src="sounds.js?v=11"></script>
+<script src="moves.js?v=11"></script>
+<script src="fx.js?v=11"></script>
+<script src="qr.js?v=11"></script>
+<script src="host.js?v=11"></script>
+<script src="ai.js?v=11"></script>
 </body>
 </html>

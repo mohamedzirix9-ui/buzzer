@@ -35,8 +35,24 @@
   let fx = null, before = {}, outs = {}, seen = {};
   const scores = () => { const o = {}; S.teams.forEach((x, i) => { o[i + 1] = x.score; }); return o; };
   const full = (n) => ({ n, name: team(n).name, color: team(n).color, av: Fx.clean(team(n).av, n), score: team(n).score });
+  const fxId = () => 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  // وضع الفريق الآن: ترتيبه وفارقه وسلسلته، ومنه يُختار إحساسه وحركته
+  function moodsFor(seed, event) {
+    const rank = (o, n) => 1 + ids().filter((k) => o[k] > o[n]).length, now = scores(), out = {}, place = {};
+    ids().forEach((n) => {
+      const others = ids().filter((k) => k !== n).map((k) => now[k]), top = Math.max(now[n], ...others);
+      let losses = 0;
+      for (let i = S.history.length - 1; i >= 0; i--) { const h = S.history[i]; if (h.team !== team(n).name) continue; if (h.result === 'correct' || h.result === 'steal') break; losses++; }
+      const s = { i: n - 1, n: S.teams.length, rank: rank(now, n), was: rank(Object.assign({}, now, before), n), streak: team(n).streak, losses, gap: num(top - now[n]), lead: num(now[n] - Math.max(...others)), late: S.total > 0 && S.round >= S.total * .6 };
+      const e = event(n) || 'idle';
+      out[n] = Moves.pick(Moves.mood(e, s), seed + ':' + n, n);
+      if ((e === 'win' || e === 'lose' || e === 'idle') && s.rank !== s.was && (s.rank === 1 || s.was === 1 || s.rank === S.teams.length || Math.abs(s.rank - s.was) > 1)) place[n] = { rank: s.rank, was: s.was, move: Moves.pick(s.rank < s.was ? (s.rank === 1 ? 'proud' : 'comeback') : (s.was === 1 ? 'shock' : 'determined'), seed + 'p' + n) };
+    });
+    return { moods: out, place };
+  }
   function celebrate(winners, losers) {
-    fx = { id: 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), winners, losers, before, pts: winners.length ? num(team(winners[0]).score - (before[winners[0]] || 0)) : 0 };
+    fx = { id: fxId(), winners, losers, before, pts: winners.length ? num(team(winners[0]).score - (before[winners[0]] || 0)) : 0 };
+    Object.assign(fx, moodsFor(fx.id, (n) => (winners.includes(n) ? 'win' : losers.includes(n) ? 'lose' : '')));
     if (winners.length || losers.length) Fx.play('banner', { winners: winners.map(full), losers: losers.map(full) }, { duration: 2.6, max: 1.3 });
   }
   // من يغادر صفحته أثناء الجولة يُحرم منها (وضع منع الغش)
@@ -327,20 +343,33 @@
       } else {
         S.champion = { winners: leaders };
         phase = 'champion';
+        if (!fx) fx = { id: fxId(), winners: [], losers: [], before: scores() };
+        fx.end = moodsFor(fx.id + 'end', () => 'end').moods;
         setTimeout(() => sfx('applause'), 900);
       }
     } else S.round += 1;
     save();
     render();
   }
+  let intro = null, introDone = false;
+  function stopIntro() { clearTimeout(intro); intro = null; introDone = false; }
   function start() {
-    if (phase !== 'idle') return;
+    if (phase !== 'idle' || intro) return;
     if (!room || !Net.connected) { C.toast(Net.error || t('connecting')); return; }
     const data = isChoice() ? playable() : null;
     if (isChoice() && !data) { C.toast(t('needQ') + ' ' + S.round); openEditor(S.round - 1); return; }
     C.audio();
     reveal = null; locked = {}; showAnswer = false;
     fx = null; outs = {}; before = scores(); Fx.stop();
+    // أول جولة: يقدّم كل فريق حركة البداية قبل السؤال
+    if (!introDone && !S.history.length && S.round === 1) {
+      introDone = true;
+      fx = { id: fxId(), kind: 'start', winners: [], losers: [] };
+      fx.moods = moodsFor(fx.id, () => 'start').moods;
+      intro = setTimeout(() => { intro = null; start(); }, 4200);
+      render();
+      return;
+    }
     if (data) armChoice(data); else arm('normal');
   }
   function cancelRound() {
@@ -353,7 +382,7 @@
     const wasIdle = phase === 'idle' || phase === 'champion';
     if (!wasIdle) stopRound();
     Object.assign(S, JSON.parse(undo));
-    undo = null; reveal = null; fx = null; Fx.stop(); locked = {}; turnTeam = 0;
+    stopIntro(); undo = null; reveal = null; fx = null; Fx.stop(); locked = {}; turnTeam = 0;
     phase = S.champion ? 'champion' : 'idle';
     save();
     render();
@@ -364,7 +393,7 @@
     S.teams.forEach((x) => { x.score = 0; x.streak = 0; });
     S.total = Math.max(0, S.total - S.ties);
     S.round = 1; S.ties = 0; S.history = []; S.mult = 1; S.fastest = null; S.champion = null;
-    phase = 'idle'; locked = {}; reveal = null; fx = null; Fx.stop(); turnTeam = 0;
+    stopIntro(); phase = 'idle'; locked = {}; reveal = null; fx = null; Fx.stop(); turnTeam = 0;
     save();
     render();
   }
@@ -833,6 +862,29 @@
   $('shareScreen').addEventListener('click', () => share('screen.html'));
   document.addEventListener('pointerup', () => { if (S.awake) C.awake(); });
 
+  // ---------- واجهة المساعد الذكي (جهاز التحكم فقط) ----------
+  window.HostAPI = {
+    mode: () => (!$('qSheet').hidden ? editMode : S.mode),
+    lang: () => S.lang,
+    busy: () => phase === 'armed' || phase === 'go' || phase === 'answer',
+    total: () => S.total,
+    round: () => S.round,
+    list: (kind) => JSON.parse(JSON.stringify(kind === 'choice' ? S.quiz : S.questions)),
+    saved: () => S.sets.reduce((all, x) => all.concat(x.questions || [], x.quiz || []), []).filter(Boolean),
+    state: () => JSON.stringify({ questions: S.questions, quiz: S.quiz, total: S.total }),
+    restore(json) { Object.assign(S, JSON.parse(json)); save(); render(); if (!$('qSheet').hidden) renderEditor(); },
+    edit(kind, rounds, focus) {
+      const need = Math.max(...rounds) + 1;
+      if (S.total && need > S.total) setRounds(need);
+      // في العدد المفتوح نضيف خانات حتى تظهر كل الأسئلة
+      const arr = kind === 'choice' ? S.quiz : S.questions;
+      if (!S.total) for (let i = 0; i < need; i++) if (!arr[i]) arr[i] = kind === 'choice' ? { q: '', o: ['', '', '', ''], c: [] } : { q: '', a: '' };
+      editMode = kind; renderEditor(); $('qSheet').hidden = false;
+      const el = $('qList').children[focus];
+      if (el) el.scrollIntoView({ block: 'start' });
+      return (i) => $('qList').children[i];
+    }
+  };
   // ---------- الغرفة ----------
   function announce() {
     if (!room || !Net.connected) return;
@@ -874,7 +926,8 @@
   C.icons();
   render();
   Net.onStatus(renderRoom);
-  if (Net.init()) {
+  Net.load(() => {
+    if (!Net.init()) return;
     joinRoom(false);
     let was = false;
     Net.onStatus(() => {
@@ -883,5 +936,5 @@
       renderRoom();
     });
     $('roomSheet').hidden = false;
-  }
+  });
 })();
