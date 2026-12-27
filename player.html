@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>جرس المسابقات</title>
-<link rel="stylesheet" href="app.css?v=6">
+<link rel="stylesheet" href="app.css?v=7">
 <style>
 html,body{height:100dvh;overflow:hidden;user-select:none;-webkit-user-select:none}
 body{display:flex;flex-direction:column;gap:10px;padding:10px}
@@ -18,6 +18,17 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
 #buzz{flex:1;min-height:0;border-radius:40px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center;box-shadow:inset 0 -12px 0 rgba(0,0,0,.25),0 14px 36px rgba(0,0,0,.4)}
 #buzz:disabled{opacity:.45}#buzz.win{opacity:1;box-shadow:0 0 0 6px #fff inset,0 0 50px rgba(255,255,255,.4)}
 #main{font-size:2.5rem;font-weight:900;line-height:1.25}#sub{font-size:1.05rem;font-weight:800}
+#setup{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;align-items:stretch}
+#setup h1{text-align:center;font-size:1.4rem}
+#setup .field{text-align:center;font-weight:900;font-size:1.15rem;user-select:text;-webkit-user-select:text;flex-shrink:0}
+.tabs{display:flex;gap:4px;flex-shrink:0}.tabs button{flex:1;padding:8px 2px;border-radius:12px;font-weight:800;font-size:.8rem;background:var(--panel);color:var(--title)}
+.tabs button.on{background:var(--prim);color:var(--primtx)}
+.grid{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-content:start;background:var(--panel);border-radius:18px;padding:8px}
+.grid button{border-radius:14px;border:3px solid transparent;padding:2px}.grid button.on{border-color:var(--accent);background:rgba(0,0,0,.08)}
+.grid svg{max-width:100%;height:auto}
+#readyBtn{flex-shrink:0}
+#edit{font-weight:800;color:var(--muted);text-decoration:underline;font-size:.8rem}
+.sc .av svg{height:40px;width:auto}
 #change{font-weight:800;color:var(--muted);text-decoration:underline;font-size:.8rem}
 #opts{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
 #opts button{flex:1;min-height:0;border-radius:22px;color:#fff;display:flex;align-items:center;gap:14px;padding:8px 16px;font-weight:900;font-size:1.25rem;text-align:start}
@@ -37,14 +48,18 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
   <div id="picker" hidden></div>
   <button id="buzz" type="button" disabled hidden><span id="main"></span><span id="sub"></span></button>
   <div id="opts" hidden></div>
+  <div id="setup" hidden></div>
+  <button id="edit" hidden></button>
   <button id="change" hidden></button>
 <script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-database-compat.js"></script>
 <script src="firebase-config.js"></script>
-<script src="net.js?v=6"></script>
-<script src="sounds.js?v=6"></script>
-<script src="common.js?v=6"></script>
-<script src="qr.js?v=6"></script>
+<script src="net.js?v=7"></script>
+<script src="sounds.js?v=7"></script>
+<script src="common.js?v=7"></script>
+<script src="theme.js?v=7"></script>
+<script src="fx.js?v=7"></script>
+<script src="qr.js?v=7"></script>
 <script>
 (function () {
   'use strict';
@@ -59,6 +74,7 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
   let view = null, players = {}, hostOnline = false, joined = false, joining = false;
   let choice = null, choiceKey = '';
   try { choice = JSON.parse(sessionStorage.getItem('choice-' + room) || 'null'); } catch (e) {}
+  let profiles = null, draft = null, tab = 'a', setupKey = '', lastFx = null, flagged = '';
   let goId = null, goPerf = 0, sentId = null, earlyId = null, armTimer = null, buzzedKey = '';
 
   const save = () => { try { sessionStorage.setItem('team-' + room, team); } catch (e) {} };
@@ -89,6 +105,88 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
     render();
   }
 
+  // شاشة تجهيز الفريق: الاسم والأفاتار يختارهما الفريق
+  function openSetup() {
+    const me = C.teamList(view).find((d) => d.n === team);
+    const p = (profiles && profiles[team]) || {};
+    draft = { name: p.name || (me ? me.name : ''), av: Fx.clean(p.av || (me && me.av), team) };
+    tab = 'a'; setupKey = '';
+    render();
+  }
+  function renderSetup() {
+    const box = $('setup');
+    box.hidden = !draft;
+    if (!draft) return false;
+    const key = [tab, JSON.stringify(draft.av), C.lang].join('#');
+    if (key === setupKey) return true;
+    setupKey = key;
+    box.textContent = '';
+    const pic = C.el('div', 'av'); pic.id = 'preview'; pic.innerHTML = Fx.svg(draft.av, 'happy', 150, team);
+    const name = C.el('input', 'field'); name.id = 'tname'; name.maxLength = 22; name.value = draft.name; name.placeholder = C.t('teamName'); name.dir = 'auto';
+    name.addEventListener('input', () => { draft.name = name.value; });
+    const tabs = C.el('div', 'tabs');
+    Object.keys(Fx.parts).forEach((k) => {
+      const b = C.el('button', k === tab ? 'on' : '', C.t('tab_' + k)); b.dataset.tab = k;
+      b.addEventListener('click', () => { tab = k; renderSetup(); });
+      tabs.appendChild(b);
+    });
+    const grid = C.el('div', 'grid');
+    Fx.parts[tab].forEach((v) => {
+      const av = Object.assign({}, draft.av); av[tab] = v;
+      const b = C.el('button', draft.av[tab] === v ? 'on' : ''); b.dataset.part = v;
+      b.innerHTML = Fx.svg(av, 'idle', 70, team);
+      b.addEventListener('click', () => { draft.av = av; renderSetup(); });
+      grid.appendChild(b);
+    });
+    const ok = C.el('button', 'btn primary', C.t('ready')); ok.id = 'readyBtn';
+    ok.addEventListener('click', () => {
+      const me = C.teamList(view).find((d) => d.n === team);
+      const value = { name: draft.name.trim().slice(0, 22) || (me ? me.name : C.t('team') + ' ' + team), av: draft.av, by: myId };
+      Net.room(room, 'profiles/' + team).set(value).catch(Net.denied);
+      profiles = Object.assign({}, profiles); profiles[team] = value;
+      draft = null; C.audio(); render();
+    });
+    box.append(C.el('h1', '', C.t('setupTitle')), pic, name, tabs, grid, ok);
+    return true;
+  }
+  // الخروج من الصفحة أثناء الجولة
+  function left() {
+    if (!view || !view.anti || !team || !joined || !Net.connected) return;
+    const live = view.phase === 'armed' || view.phase === 'go' || (view.phase === 'answer' && view.turnTeam === team);
+    if (!live || flagged === view.goId) return;
+    flagged = view.goId;
+    Net.room(room, 'flags/' + view.goId + '/' + team).set(true).catch(Net.denied);
+    render();
+  }
+  window.addEventListener('blur', left);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') left(); });
+  document.addEventListener('contextmenu', (e) => { if (view && view.anti) e.preventDefault(); });
+
+  // حركة الفوز أو الخسارة على هاتف الفريق
+  function playFx() {
+    if (!view) return;
+    const e = view.fx;
+    const me = C.teamList(view).find((d) => d.n === team);
+    if (lastFx === null) lastFx = e ? e.id : '';
+    else if (e && e.id !== lastFx && me) {
+      lastFx = e.id;
+      const has = (list) => !!list && Object.values(list).includes(team);
+      const champ = view.phase === 'champion';
+      if (!champ && has(e.winners)) { Fx.play('win', { me, pts: e.pts }, { duration: 3.6 }); if (navigator.vibrate) navigator.vibrate([60, 50, 60, 50, 160]); }
+      else if (!champ && has(e.losers)) Fx.play('lose', { me, none: view.picks && view.picks[team] === undefined && view.mode === 'choice', left: !!flagged && flagged === goId }, { duration: 3.2 });
+    }
+    if (view.phase === 'champion' && me) {
+      if (Fx.kind() !== 'champwin' && !champShown) {
+        champShown = true;
+        const won = !!(view.winners && view.winners[team]);
+        const names = C.teamList(view).filter((d) => view.winners && view.winners[d.n]).map((d) => d.name).join(' · ');
+        Fx.play(won ? 'win' : 'lose', { me, champion: won ? true : names }, { duration: 8 });
+      }
+    } else champShown = false;
+    if (view.phase === 'armed') Fx.stop();
+  }
+  let champShown = false;
+
   function show(main, sub, enabled, win) {
     $('main').textContent = main; $('sub').textContent = sub || '';
     btn.disabled = !enabled; btn.classList.toggle('win', !!win);
@@ -97,7 +195,7 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
   // أزرار طور «اختر الجواب»
   function renderChoice(problem) {
     const options = view && view.options;
-    const playing = options && view.phase === 'go' && goPerf;
+    const playing = options && view.phase === 'go' && goPerf && !(view.locked && view.locked[team]);
     const right = options && view.correct ? Object.values(view.correct) : [];
     const result = right.length > 0;
     const on = !!(team && joined && !problem && (playing || result));
@@ -117,7 +215,7 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
     options.forEach((text, k) => {
       const b = C.el('button', 'o' + k + (result ? (right.includes(k) ? ' good' : k === mine ? ' bad' : '') : k === mine ? ' sel' : ''));
       b.dataset.k = k;
-      const s = C.el('span', '', text); s.dir = 'auto';
+      const s = C.el('span', '', view.anti && !result ? '' : text); s.dir = 'auto';
       b.append(C.el('i', '', right.includes(k) ? '✓' : letters[k]), s);
       b.disabled = result || mine >= 0;
       b.addEventListener('click', () => {
@@ -136,7 +234,7 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
 
   function render() {
     C.setLang((view && view.lang) || C.lang);
-    if (view) document.body.dataset.theme = view.theme || '';
+    Theme.apply((view && view.theme) || Theme.saved());
     const list = C.teamList(view);
     const problem = Net.error || (room.length !== 6 ? C.t('needCode') : '') || (!Net.connected ? C.t('connecting') : '') || (!hostOnline ? C.t('noHost') : '');
     $('status').textContent = problem || (C.t('room') + ' ' + room + (C.audioReady() ? '' : ' · ' + C.t('tapSound')));
@@ -146,7 +244,8 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
     list.forEach((d) => {
       const el = C.el('div', 'sc' + (d.n === team ? ' me' : ''));
       el.style.borderColor = d.color;
-      el.append(C.el('span', '', d.name), C.el('b', '', d.score));
+      const pic = C.el('div', 'av'); pic.innerHTML = Fx.svg(d.av, 'idle', 36, d.n);
+      el.append(pic, C.el('span', '', d.name), C.el('b', '', d.score));
       sc.appendChild(el);
     });
     const me = list.find((d) => d.n === team);
@@ -158,6 +257,13 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
     if (picking) $('opts').hidden = true;
     $('change').hidden = picking;
     $('change').textContent = C.t('changeTeam');
+    $('edit').textContent = C.t('editTeam');
+    $('edit').hidden = picking || !view || view.phase !== 'idle';
+    // أول دخول للفريق، أو دخول هاتف جديد
+    if (!picking && joined && view && profiles && !draft && view.phase === 'idle' && !(profiles[team] && profiles[team].by === myId)) { openSetup(); return; }
+    if (picking || (view && view.phase !== 'idle')) draft = null;
+    if (renderSetup()) { $('buzz').hidden = true; $('opts').hidden = true; $('q').textContent = ''; $('edit').hidden = true; $('scores').hidden = true; playFx(); return; }
+    $('scores').hidden = false;
     if (picking) {
       const p = $('picker');
       p.textContent = '';
@@ -175,8 +281,10 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
       return;
     }
     btn.style.backgroundColor = me ? me.color : '#475569';
-    $('q').textContent = view ? (view.question || '') + (view.answerText && !view.options ? '\n✅ ' + view.answerText : '') : '';
+    const hide = view && view.anti && view.question && (view.phase === 'go' || view.phase === 'answer');
+    $('q').textContent = view ? (hide ? C.t('seeScreen') : (view.question || '') + (view.answerText && !view.options ? '\n✅ ' + view.answerText : '')) : '';
     $('q').dir = 'auto';
+    playFx();
     if (renderChoice(problem)) return;
     if (problem || !joined || !view) { show(C.t('wait'), problem, false); return; }
 
@@ -193,7 +301,7 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
           render();
         }, Math.max(0, view.startAt - Net.now()));
       }
-      if (view.mode === 'choice') show(C.t('getReady'), round, false);
+      if (view.mode === 'choice') show(locked ? '🚫' : C.t('getReady'), locked ? C.t('lockedOut') : round, false);
       else if (locked || earlyId === goId) show('🚫', C.t('lockedOut'), false);
       else if (sentId === goId) show(C.t('sent'), round, false);
       else if (goPerf) show(C.t('go'), view.turn === 'steal' ? C.t('steal') : round, true);
@@ -233,6 +341,7 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
     render();
   });
   $('change').addEventListener('click', leave);
+  $('edit').addEventListener('click', openSetup);
   document.addEventListener('pointerup', () => { const was = C.audioReady(); C.audio(); C.awake(); if (!was) setTimeout(render, 200); });
 
   Net.onStatus(render);
@@ -245,6 +354,7 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
     });
     C.listenSfx(room);
     Net.room(room, 'view').on('value', (s) => { view = s.val(); render(); }, Net.denied);
+    Net.room(room, 'profiles').on('value', (s) => { profiles = s.val() || {}; render(); }, Net.denied);
     Net.room(room, 'host/online').on('value', (s) => { hostOnline = s.val() === true; render(); }, Net.denied);
     Net.room(room, 'players').on('value', (s) => {
       players = s.val() || {};

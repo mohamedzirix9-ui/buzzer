@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>جرس المسابقات</title>
-<link rel="stylesheet" href="app.css?v=6">
+<link rel="stylesheet" href="app.css?v=7">
 <style>
 body{display:flex;flex-direction:column;gap:2vmin;padding:2.5vmin 3vmin;text-align:center;height:100vh;height:100dvh;overflow:hidden;font-size:clamp(14px,2.2vmin,30px)}
 /* أضواء خلفية متحركة */
@@ -41,6 +41,7 @@ body{display:flex;flex-direction:column;gap:2vmin;padding:2.5vmin 3vmin;text-ali
 #lobby .num{font-size:5.5vmin;line-height:1.1;font-weight:900;letter-spacing:.3em;direction:ltr}
 #board{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:1.5vmin}
 .tm{border-radius:3vmin;background:var(--card);border:2px solid var(--line);border-bottom:1.2vmin solid;padding:1vmin;font-weight:900;position:relative;transition:.3s;min-width:0}
+.tm .av svg{height:8vmin;width:auto}
 .tm span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:1.1em}
 .tm b{display:block;font-size:6.5vmin;direction:ltr;line-height:1.15}
 .tm .st{font-size:.85em;min-height:1.45em;color:var(--muted)}
@@ -70,16 +71,44 @@ body{display:flex;flex-direction:column;gap:2vmin;padding:2.5vmin 3vmin;text-ali
 <script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-database-compat.js"></script>
 <script src="firebase-config.js"></script>
-<script src="net.js?v=6"></script>
-<script src="sounds.js?v=6"></script>
-<script src="common.js?v=6"></script>
-<script src="qr.js?v=6"></script>
+<script src="net.js?v=7"></script>
+<script src="sounds.js?v=7"></script>
+<script src="common.js?v=7"></script>
+<script src="theme.js?v=7"></script>
+<script src="fx.js?v=7"></script>
+<script src="qr.js?v=7"></script>
 <script>
 (function () {
   'use strict';
   const $ = C.$;
   const room = new URLSearchParams(location.search).get('room') || '';
-  let view = null, players = {}, hostOnline = false, boardKey = '', optsKey = '';
+  let view = null, players = {}, hostOnline = false, boardKey = '', optsKey = '', lastFx = null, champOn = '';
+  // الفوز ثم الترتيب بعد كل جولة، والتتويج في الأخير
+  function playFx(list) {
+    if (!view) return;
+    const e = view.fx;
+    const champion = view.phase === 'champion';
+    const podium = () => Fx.play('champ', { teams: list, winners: list.filter((d) => view.winners && view.winners[d.n]).map((d) => d.n) }, { bottom: 70 });
+    if (lastFx === null) lastFx = e ? e.id : '';
+    else if (e && e.id !== lastFx) {
+      lastFx = e.id;
+      const pick = (ids) => Object.values(ids || {}).map((n) => list.find((d) => d.n === n)).filter(Boolean);
+      const winners = pick(e.winners), losers = pick(e.losers);
+      const before = e.before || {};
+      const teams = list.map((d) => Object.assign({}, d, { before: before[d.n] !== undefined && before[d.n] !== null ? before[d.n] : d.score }));
+      const changed = teams.some((d) => d.before !== d.score);
+      const after = champion ? () => { champOn = 'on'; podium(); } : changed ? () => Fx.play('rank', { teams }, { duration: 7 }) : null;
+      if (champion) champOn = 'soon';
+      if (winners.length || losers.length) Fx.play('tvwin', { winners, losers }, { duration: winners.length ? 3.2 : 2.2, next: after });
+      else if (after) after();
+      return;
+    }
+    if (champion) { if (!champOn) { champOn = 'on'; podium(); } }
+    else {
+      if (champOn) { champOn = ''; Fx.stop(); }
+      if (view.phase === 'armed' || view.phase === 'go') Fx.stop();
+    }
+  }
   const has = (o, n) => !!o && o[n] !== undefined && o[n] !== null;
 
   function renderOptions(list) {
@@ -118,24 +147,25 @@ body{display:flex;flex-direction:column;gap:2vmin;padding:2.5vmin 3vmin;text-ali
       if (ph === 'go' && view.mode === 'choice') st = has(view.answered, d.n) ? '✔ ' + C.t('answered') : '…';
       else if (!(players[d.n] && players[d.n].online)) st = C.t('offline');
       else if (d.streak > 1) st = '🔥 ' + d.streak;
-      return [cls, st, d.name, d.score, d.color];
+      return [cls, st, d.name, d.score, d.color, d.av, d.n];
     });
     const key = JSON.stringify(rows);
     if (key === boardKey) return;
     boardKey = key;
     const board = $('board');
     board.textContent = '';
-    rows.forEach(([cls, st, name, score, color]) => {
+    rows.forEach(([cls, st, name, score, color, av, n]) => {
       const el = C.el('div', 'tm' + cls);
       el.style.borderBottomColor = color;
-      el.append(C.el('span', '', name), C.el('b', '', score), C.el('div', 'st', st));
+      const pic = C.el('div', 'av'); pic.innerHTML = Fx.svg(av, 'idle', 60, n);
+      el.append(pic, C.el('span', '', name), C.el('b', '', score), C.el('div', 'st', st));
       board.appendChild(el);
     });
   }
 
   function render() {
     C.setLang((view && view.lang) || C.lang);
-    if (view) document.body.dataset.theme = view.theme || '';
+    Theme.apply((view && view.theme) || Theme.saved());
     const list = C.teamList(view);
     const problem = Net.error || (room.length !== 6 ? C.t('needCode') : '') || (!Net.connected ? C.t('connecting') : '') || (!hostOnline ? C.t('noHost') : '');
     $('status').textContent = problem;
@@ -188,6 +218,7 @@ body{display:flex;flex-direction:column;gap:2vmin;padding:2.5vmin 3vmin;text-ali
     banner.hidden = !title;
     $('report').hidden = !champion;
     if (view) renderBoard(list);
+    playFx(list);
   }
   const unlock = () => { C.audio(); C.awake(); setTimeout(render, 200); };
   document.addEventListener('pointerup', unlock);

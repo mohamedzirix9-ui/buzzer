@@ -53,6 +53,12 @@
     youFirst:['أنت الأسرع!','Le plus rapide !','You were first!'], yourTurn:['دورك! أجب','À vous !','Your turn!'], isAnswering:['يجيب الآن','répond','is answering'],
     noHost:['هاتف التحكم غير متصل','Arbitre hors ligne','Host is offline'], tapSound:['المس الشاشة لتفعيل الصوت','Touchez pour activer le son','Tap to enable sound'],
     h_correct:['صحيحة','Correct','Correct'], h_wrong:['خاطئة','Faux','Wrong'], h_steal:['سرقة','Vol','Steal'], h_stealfail:['سرقة فاشلة','Vol raté','Failed steal'], h_early:['استعجال','Faux départ','False start'], h_zero:['لا إجابة','Sans réponse','No answer'], h_tie:['تعادل','Égalité','Draw'],
+    antiCheat:['وضع منع الغش','Mode anti-triche','Anti-cheat mode'], antiHelp:['السؤال والخيارات في شاشة الجمهور فقط، ومن يغادر الصفحة يُحرم من الجولة','Question et choix sur l’écran public seulement ; quitter la page exclut de la manche','Question and options on the audience screen only; leaving the page locks you out'],
+    leftPage:['غادرتم الصفحة','Vous avez quitté la page','You left the page'], h_left:['غادر الصفحة','A quitté la page','Left the page'], seeScreen:['📺 السؤال في شاشة الجمهور','📺 Question sur l’écran public','📺 See the audience screen'],
+    setupTitle:['جهزوا فريقكم','Préparez votre équipe','Set up your team'], teamName:['اسم الفريق','Nom de l’équipe','Team name'], ready:['جاهزون! ✓','Prêts ! ✓','Ready! ✓'], editTeam:['تعديل الاسم والشكل','Modifier nom et avatar','Edit name & avatar'],
+    tab_a:['الحيوان','Animal','Pet'], tab_h:['القبعة','Chapeau','Hat'], tab_g:['النظارة','Lunettes','Glasses'], tab_c:['الملابس','Habits','Clothes'], tab_s:['الحذاء','Chaussures','Shoes'],
+    wellDone:['أحسنتم!','Bravo !','Well done!'], hardLuck:['حظ أوفر','Pas de chance','Hard luck'], nextRound:['الجولة القادمة لكم','La prochaine est pour vous','The next one is yours'], ranking:['ترتيب الفرق','Classement','Ranking'], leads:['في الصدارة!','en tête !','in the lead!'],
+    themes:['مظهر الموقع','Thème du site','Site theme'],
     th_classic:['أصلي','Original','Original'], th_neon:['نيون','Néon','Neon'], th_formal:['رسمي','Sobre','Formal'], th_gold:['ذهبي','Or','Gold']
   };
   const LANGS = ['ar', 'fr', 'en'];

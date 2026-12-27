@@ -4,11 +4,11 @@
   const $ = C.$, t = C.t;
   const KEY = 'buzzer_host_v2';
   const num = (v) => Math.round(Number(v) * 1000) / 1000;
-  const newTeam = (i) => ({ name: t('team') + ' ' + (i + 1), color: C.COLORS[i], score: 0, streak: 0 });
+  const newTeam = (i) => ({ name: t('team') + ' ' + (i + 1), color: C.COLORS[i], score: 0, streak: 0, av: Fx.def(i + 1) });
 
   let S = null;
   try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
-  const defaults = { lang: C.lang, theme: 'classic', teams: null, total: 5, round: 1, ties: 0, timerOn: true, seconds: 15, autoTie: true, autoRandom: true, point: 1, deduct: false, penalty: 1, allowNeg: true, steal: true, stealSeconds: 5, early: true, reveal: true, lastMult: 1, multPen: false, streakBonus: 0, streakFrom: 3, sound: true, volume: 90, awake: true, mult: 1, history: [], questions: [], quiz: [], mode: 'buzz', choiceSeconds: 20, sets: [], setId: null, fastest: null, champion: null };
+  const defaults = { lang: C.lang, theme: 'sunset', anti: true, teams: null, total: 5, round: 1, ties: 0, timerOn: true, seconds: 15, autoTie: true, autoRandom: true, point: 1, deduct: false, penalty: 1, allowNeg: true, steal: true, stealSeconds: 5, early: true, reveal: true, lastMult: 1, multPen: false, streakBonus: 0, streakFrom: 3, sound: true, volume: 90, awake: true, mult: 1, history: [], questions: [], quiz: [], mode: 'buzz', choiceSeconds: 20, sets: [], setId: null, fastest: null, champion: null };
   if (!S) {
     S = Object.assign({}, defaults);
     // استرجاع أسماء وألوان الفرق من النسخة السابقة
@@ -19,6 +19,9 @@
   }
   S = Object.assign({}, defaults, S);
   C.setLang(S.lang);
+  // مظهر اختير من صفحة البداية
+  try { const pick = localStorage.getItem('buzzer_theme_pick'); if (pick) { S.theme = pick; localStorage.removeItem('buzzer_theme_pick'); } } catch (e) {}
+  if (!Theme.list.some((x) => x.id === S.theme)) S.theme = 'sunset';
   if (!S.teams || S.teams.length < 2) S.teams = [newTeam(0), newTeam(1)];
 
   // حالة الجولة (لا تُحفظ)
@@ -28,6 +31,29 @@
   let armTimer = null, decideTimer = null, refs = [];
   let picks = {}, live = null, allTimer = null, editMode = S.mode;
   let room = '', players = {}, lastView = '';
+  // حركات الفوز والخسارة: تُنشر للأجهزة الأخرى بعد كل نتيجة
+  let fx = null, before = {}, outs = {}, seen = {};
+  const scores = () => { const o = {}; S.teams.forEach((x, i) => { o[i + 1] = x.score; }); return o; };
+  const full = (n) => ({ n, name: team(n).name, color: team(n).color, av: Fx.clean(team(n).av, n), score: team(n).score });
+  function celebrate(winners, losers) {
+    fx = { id: 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), winners, losers, before, pts: winners.length ? num(team(winners[0]).score - (before[winners[0]] || 0)) : 0 };
+    if (winners.length || losers.length) Fx.play('banner', { winners: winners.map(full), losers: losers.map(full) }, { duration: 2.6, max: 1.3 });
+  }
+  // من يغادر صفحته أثناء الجولة يُحرم منها (وضع منع الغش)
+  function onFlags(v) {
+    if (!S.anti || (phase !== 'armed' && phase !== 'go' && phase !== 'answer')) return;
+    let changed = false;
+    ids().forEach((n) => {
+      if (!v[n] || outs[n]) return;
+      outs[n] = true; changed = true;
+      C.toast('⚠️ ' + team(n).name + ' · ' + t('h_left'));
+      if (phase === 'answer') return;
+      locked[n] = true; team(n).streak = 0; log(n, 'left'); delete picks[n];
+    });
+    if (!changed) return;
+    sfx('wrong'); save();
+    if (isChoice()) { render(); checkAll(); } else if (phase !== 'answer' && !eligible().length) finishRound(); else { evaluate(); render(); }
+  }
 
   // المجموعة المفتوحة تتحدث تلقائياً مع كل تعديل
   const snapshot = () => JSON.parse(JSON.stringify({ questions: S.questions, quiz: S.quiz, total: Math.max(0, S.total - S.ties) }));
@@ -97,6 +123,7 @@
     startAt = Math.round(Net.now() + wait);
     Net.room(room, 'buzz').remove().catch(Net.denied);
     Net.room(room, 'early').remove().catch(Net.denied);
+    Net.room(room, 'flags').remove().catch(Net.denied);
     const id = goId;
     const watch = (path, fn) => {
       const ref = Net.room(room, path + '/' + id);
@@ -105,6 +132,7 @@
     };
     watch('buzz', (v) => { buzzes = v; evaluate(); });
     watch('early', onEarly);
+    watch('flags', onFlags);
     armTimer = setTimeout(begin, wait);
     render();
   }
@@ -123,30 +151,35 @@
       const v = s.val() || {};
       let added = false;
       // أول اختيار فقط هو المعتمد
-      ids().forEach((n) => { if (v[n] && !picks[n]) { picks[n] = v[n]; added = true; } });
+      ids().forEach((n) => { if (v[n] && !picks[n] && !locked[n]) { picks[n] = v[n]; added = true; } });
       if (added) { render(); checkAll(); }
     }, Net.denied);
+    Net.room(room, 'flags').remove().catch(Net.denied);
+    const fl = Net.room(room, 'flags/' + id);
+    refs.push(fl);
+    fl.on('value', (s) => { if (id === goId) onFlags(s.val() || {}); }, Net.denied);
     armTimer = setTimeout(begin, 2500);
     render();
   }
   function checkAll() {
     if (!isChoice() || phase !== 'go' || allTimer) return;
     const online = ids().filter((n) => players[n] && players[n].online);
-    if (online.length && online.every((n) => picks[n])) allTimer = setTimeout(finishChoice, 700);
+    if (online.length && online.every((n) => picks[n] || locked[n])) allTimer = setTimeout(finishChoice, 700);
   }
   function finishChoice() {
     if (phase !== 'go' || !live) return;
     takeUndo();
     const chosen = {};
     let winners = 0;
+    const wins = [], loses = [];
     ids().forEach((n) => {
-      const p = picks[n], d = team(n);
-      if (!p || !(p.c >= 0 && p.c < live.options.length) || p.r > S.choiceSeconds + 1) { d.streak = 0; return; }
+      const p = locked[n] ? null : picks[n], d = team(n);
+      if (!p || !(p.c >= 0 && p.c < live.options.length) || p.r > S.choiceSeconds + 1) { d.streak = 0; if (players[n] && players[n].online) loses.push(n); return; }
       chosen[n] = p.c;
       const r = Number(p.r).toFixed(2);
       if (live.c.includes(p.c)) {
         const pts = pointsFor(n);
-        d.streak += 1; d.score = num(d.score + pts); winners += 1;
+        d.streak += 1; d.score = num(d.score + pts); winners += 1; wins.push(n);
         if (!S.fastest || Number(r) < Number(S.fastest.time)) S.fastest = { name: d.name, time: r };
         log(n, 'correct', pts, r);
       } else {
@@ -157,12 +190,13 @@
           if (!S.allowNeg && after < 0) after = Math.min(0, before);
           d.score = after; delta = num(after - before);
         }
-        d.streak = 0;
+        d.streak = 0; loses.push(n);
         log(n, 'wrong', delta, r);
       }
     });
     if (!Object.keys(chosen).length) log(0, 'zero');
     sfx(winners ? 'correct' : 'wrong');
+    celebrate(wins, loses);
     finishRound({ q: live.q, a: live.c.map((k) => live.options[k]).join(' · '), options: live.options, c: live.c, picks: chosen });
   }
   function begin() {
@@ -240,6 +274,7 @@
     team(n).score = num(team(n).score + pts);
     log(n, turn === 'normal' || turn === 'random' ? 'correct' : 'steal', pts, turn === 'normal' ? elapsed : '');
     sfx('correct');
+    celebrate([n], []);
     finishRound();
   }
   function wrong() {
@@ -259,6 +294,7 @@
     locked[n] = true;
     sfx('wrong');
     const free = eligible();
+    celebrate([], [n]);
     save();
     // فريقان: يذهب الدور مباشرة للآخر. أكثر: يتنافس الباقون على السرقة
     if (!S.steal || !free.length || (turn === 'steal' && S.teams.length === 2)) finishRound();
@@ -304,6 +340,7 @@
     if (isChoice() && !data) { C.toast(t('needQ') + ' ' + S.round); openEditor(S.round - 1); return; }
     C.audio();
     reveal = null; locked = {}; showAnswer = false;
+    fx = null; outs = {}; before = scores(); Fx.stop();
     if (data) armChoice(data); else arm('normal');
   }
   function cancelRound() {
@@ -316,7 +353,7 @@
     const wasIdle = phase === 'idle' || phase === 'champion';
     if (!wasIdle) stopRound();
     Object.assign(S, JSON.parse(undo));
-    undo = null; reveal = null; locked = {}; turnTeam = 0;
+    undo = null; reveal = null; fx = null; Fx.stop(); locked = {}; turnTeam = 0;
     phase = S.champion ? 'champion' : 'idle';
     save();
     render();
@@ -327,7 +364,7 @@
     S.teams.forEach((x) => { x.score = 0; x.streak = 0; });
     S.total = Math.max(0, S.total - S.ties);
     S.round = 1; S.ties = 0; S.history = []; S.mult = 1; S.fastest = null; S.champion = null;
-    phase = 'idle'; locked = {}; reveal = null; turnTeam = 0;
+    phase = 'idle'; locked = {}; reveal = null; fx = null; Fx.stop(); turnTeam = 0;
     save();
     render();
   }
@@ -608,6 +645,7 @@
       el.style.borderTopColor = d.color;
       const name = C.el('div', 'name');
       name.append(C.el('i', 'dot' + (players[n] && players[n].online ? ' on' : '')), document.createTextNode(d.name + (d.streak > 1 ? ' 🔥' + d.streak : '')));
+      const pic = C.el('div', 'av'); pic.innerHTML = Fx.svg(d.av, 'idle', 56, n);
       const adj = C.el('div', 'adj');
       [-0.5, 0.5].forEach((v) => {
         const x = C.el('button', '', (v > 0 ? '+' : '') + v);
@@ -625,7 +663,7 @@
         });
         adj.appendChild(x);
       });
-      el.append(name, C.el('div', 'score', d.score), adj);
+      el.append(pic, name, C.el('div', 'score', d.score), adj);
       b.appendChild(el);
     });
   }
@@ -640,7 +678,8 @@
       const on = players[n] && players[n].online;
       const r = C.el('div', 'teamstat');
       const name = C.el('span');
-      name.append(C.el('i', 'dot' + (on ? ' on' : '')), document.createTextNode(team(n).name));
+      const pic = C.el('span', 'av mini'); pic.innerHTML = Fx.svg(team(n).av, 'idle', 34, n);
+      name.append(pic, C.el('i', 'dot' + (on ? ' on' : '')), document.createTextNode(team(n).name));
       r.append(name, C.el('span', 'muted', t(on ? 'connected' : 'offline')));
       box.appendChild(r);
     });
@@ -656,14 +695,14 @@
     const answered = {};
     Object.keys(picks).forEach((n) => { answered[n] = true; });
     const teams = {};
-    ids().forEach((n) => { const d = team(n); teams[n] = { name: d.name, color: d.color, score: d.score, streak: d.streak }; });
+    ids().forEach((n) => { const d = team(n); teams[n] = { name: d.name, color: d.color, score: d.score, streak: d.streak, av: Fx.clean(d.av, n) }; });
     const winners = {};
     if (S.champion) S.champion.winners.forEach((n) => { winners[n] = true; });
     const v = {
       lang: S.lang, theme: S.theme, phase, goId, startAt, endsAt, turn, turnTeam, turnEndsAt, elapsed, early: S.early,
       locked, teams, winners, round: roundLabel(), played: S.round, fastest: S.fastest,
       // السؤال لا يُرسل إلا بعد إشارة الانطلاق، والجواب لا يُرسل إلا بعد الجولة
-      mode: S.mode,
+      mode: S.mode, anti: S.anti, fx,
       question: open ? (q ? q.q : '') : (reveal ? reveal.q : ''),
       answerText: shown ? reveal.a : '',
       // الخيارات تظهر مع الإشارة، والصحيح منها لا يُرسل إلا بعد الجولة
@@ -678,7 +717,7 @@
     Net.room(room, 'view').set(v).catch(() => { lastView = ''; Net.denied(); });
   }
   function render() {
-    document.body.dataset.theme = S.theme;
+    Theme.apply(S.theme);
     $('roundInfo').textContent = roundLabel();
     renderQuestion();
     renderBoard();
@@ -697,7 +736,10 @@
       color.addEventListener('input', () => { d.color = color.value; save(); render(); });
       const name = C.el('input', 'field'); name.value = d.name; name.maxLength = 22; name.dataset.team = n;
       name.addEventListener('input', () => { d.name = name.value.trim() || t('team') + ' ' + n; save(); render(); });
-      r.append(color, name);
+      // تعديل الحكم يصل إلى هاتف الفريق
+      name.addEventListener('change', () => { if (room && seen[n] !== undefined) { seen[n] = d.name; Net.room(room, 'profiles/' + n + '/name').set(d.name).catch(Net.denied); } });
+      const pic = C.el('span', 'av mini'); pic.innerHTML = Fx.svg(d.av, 'idle', 44, n);
+      r.append(pic, color, name);
       // الحذف للأخير فقط حتى لا تتغير أرقام الهواتف المتصلة
       if (n === S.teams.length && n > 2) {
         const x = C.el('button', 'icon-btn'); x.innerHTML = C.icon('x'); x.setAttribute('aria-label', t('remove'));
@@ -715,8 +757,9 @@
     document.querySelectorAll('#langSeg button').forEach((b) => b.classList.toggle('on', b.dataset.l === S.lang));
     const th = $('themeSeg');
     th.textContent = '';
-    ['classic', 'neon', 'formal', 'gold'].forEach((id) => {
-      const b = C.el('button', S.theme === id ? 'on' : '', t('th_' + id));
+    Theme.list.forEach((item, i) => {
+      const id = item.id;
+      const b = C.el('button', S.theme === id ? 'on' : '', (i + 1) + '. ' + item.name[Math.max(0, ['ar', 'fr', 'en'].indexOf(S.lang))]);
       b.dataset.th = id;
       b.addEventListener('click', () => { S.theme = id; save(); fillSettings(); render(); });
       th.appendChild(b);
@@ -800,12 +843,26 @@
     publish();
   }
   function joinRoom(fresh) {
-    if (room) { Net.room(room, 'host/online').off(); Net.room(room, 'players').off(); Net.room(room, 'host/online').set(false); }
+    if (room) { Net.room(room, 'host/online').off(); Net.room(room, 'players').off(); Net.room(room, 'profiles').off(); Net.room(room, 'host/online').set(false); }
     try { room = (!fresh && localStorage.getItem('buzzer_room')) || ''; } catch (e) {}
     if (!/^\d{6}$/.test(room)) room = String(100000 + Math.floor(Math.random() * 900000));
     try { localStorage.setItem('buzzer_room', room); } catch (e) {}
     const mine = room;
-    lastView = ''; players = {};
+    lastView = ''; players = {}; seen = {};
+    Net.room(room, 'profiles').on('value', (s) => {
+      const all = s.val() || {};
+      let changed = false;
+      ids().forEach((n) => {
+        const p = all[n];
+        if (!p) return;
+        const name = String(p.name || '').trim().slice(0, 22), av = Fx.clean(p.av, n);
+        if (name && name !== seen[n]) { team(n).name = name; seen[n] = name; changed = true; }
+        if (JSON.stringify(av) !== JSON.stringify(team(n).av)) { team(n).av = av; changed = true; }
+      });
+      if (!changed) return;
+      save(); render();
+      if (!$('setSheet').hidden && !$('teamList').contains(document.activeElement)) renderTeams();
+    }, Net.denied);
     $('qr').innerHTML = QR.svg(C.url('player.html', room));
     Net.room(room, 'players').on('value', (s) => { players = s.val() || {}; renderRoom(); renderBoard(); checkAll(); }, Net.denied);
     Net.room(room, 'host/online').on('value', (s) => { if (mine === room && s.val() === false) announce(); });

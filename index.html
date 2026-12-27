@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>جرس المسابقات</title>
-<link rel="stylesheet" href="app.css?v=4">
+<link rel="stylesheet" href="app.css?v=7">
 <style>
 .wrap{display:flex;flex-direction:column;gap:14px;min-height:100dvh;justify-content:center}
 .hero{text-align:center;padding-bottom:6px}
@@ -22,6 +22,7 @@ h1{font-size:2rem;font-weight:900}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .tile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 8px;text-align:center;color:var(--text);text-decoration:none;font:inherit}
 .tile svg.i{width:30px;height:30px;color:var(--accent)}
+.themepick{display:flex;align-items:center;gap:12px;padding:10px 14px}.themepick b{white-space:nowrap}
 .lang{align-self:center;width:min(100%,280px)}
 </style>
 </head>
@@ -35,19 +36,31 @@ h1{font-size:2rem;font-weight:900}
     <div class="line"><input id="code" class="field" inputmode="numeric" maxlength="6" placeholder="000000"><button id="join" class="btn primary" data-t="join"></button></div>
     <div class="muted" data-t="code"></div>
   </section>
+  <label class="card themepick"><b data-t="themes"></b><select class="field" id="theme"></select></label>
   <div class="tiles">
     <button class="card tile" id="screen" data-i="tv"><b data-t="screen"></b><span class="muted" data-t="screenSub"></span></button>
     <a class="card tile" href="game.html" data-i="phone"><b data-t="single"></b><span class="muted" data-t="singleSub"></span></a>
   </div>
 </main>
-<script src="common.js?v=4"></script>
+<script src="common.js?v=7"></script>
+<script src="theme.js?v=7"></script>
+<script src="fx.js?v=7"></script>
 <script>
 (function () {
   const $ = C.$;
   C.icons();
+  Theme.apply(Theme.saved());
+  function themeList() {
+    const sel = C.$('theme'), k = Math.max(0, ['ar', 'fr', 'en'].indexOf(C.lang));
+    sel.textContent = '';
+    Theme.list.forEach((x, i) => { const o = C.el('option', '', (i + 1) + '. ' + x.name[k]); o.value = x.id; sel.appendChild(o); });
+    sel.value = Theme.saved();
+  }
+  C.$('theme').addEventListener('change', () => { Theme.apply(C.$('theme').value); try { localStorage.setItem('buzzer_theme_pick', C.$('theme').value); } catch (e) {} });
   function lang(l) {
     C.setLang(l);
     document.querySelectorAll('#lang button').forEach((b) => b.classList.toggle('on', b.dataset.l === C.lang));
+    themeList();
   }
   document.querySelectorAll('#lang button').forEach((b) => b.addEventListener('click', () => {
     lang(b.dataset.l);
