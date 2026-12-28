@@ -25,7 +25,7 @@
   if (!S.teams || S.teams.length < 2) S.teams = [newTeam(0), newTeam(1)];
 
   // حالة الجولة (لا تُحفظ)
-  let phase = S.champion ? 'champion' : 'idle';
+  let phase = S.dragon ? 'dragon' : S.champion ? 'champion' : 'idle';
   let goId = '', startAt = 0, endsAt = 0, turn = 'normal', turnTeam = 0, turnEndsAt = 0, elapsed = '';
   let locked = {}, buzzes = {}, queue = [], reveal = null, undo = null, showAnswer = false;
   let armTimer = null, decideTimer = null, refs = [];
@@ -406,7 +406,7 @@
     S.teams.forEach((x) => { x.score = 0; x.streak = 0; });
     S.total = Math.max(0, S.total - S.ties);
     S.round = 1; S.ties = 0; S.history = []; S.review = []; S.mult = 1; S.fastest = null; S.champion = null;
-    stopIntro(); phase = 'idle'; locked = {}; reveal = null; fx = null; Fx.stop(); turnTeam = 0; W = null; tvReview = false;
+    stopIntro(); cave.reset(); phase = 'idle'; locked = {}; reveal = null; fx = null; Fx.stop(); turnTeam = 0; W = null; tvReview = false;
     save();
     render();
   }
@@ -482,6 +482,33 @@
     finishRound(result);
   }
   function cancelWager() { W = null; cancelRound(); }
+
+  // ---------- مغارة التنين ----------
+  const cave = DragonHost({
+    S: () => S,
+    teams: () => S.teams,
+    save: () => save(),
+    render: () => render(),
+    room: () => room,
+    online: (n) => !!(players[n] && players[n].online),
+    anti: () => S.anti,
+    toast: (x) => C.toast(x),
+    // كل أسئلة الاختيارات الجاهزة
+    pool: () => S.quiz.map((x) => {
+      if (!x || !x.q || !x.q.trim() || !rightText(x)) return null;
+      const kept = x.o.map((v, i) => ({ v: (v || '').trim(), i })).filter((o) => o.v);
+      return kept.length < 2 ? null : { q: x.q.trim(), options: kept.map((o) => o.v), c: kept.map((o, k) => (rights(x).includes(o.i) ? k : -1)).filter((k) => k >= 0) };
+    }).filter(Boolean),
+    begin: () => { stopRound(); stopIntro(); phase = 'dragon'; reveal = null; fx = null; tvReview = false; Fx.stop(); },
+    exit: () => { phase = S.champion ? 'champion' : 'idle'; save(); render(); }
+  });
+  cave.restore();
+  function openCave() {
+    if (phase !== 'idle' && phase !== 'champion') return;
+    if (!room || !Net.connected) { C.toast(Net.error || t('connecting')); return; }
+    C.audio(); stopRound(); Fx.stop(); phase = 'dragon'; reveal = null; tvReview = false;
+    cave.open();
+  }
   function renderWager(a) {
     const E = Extra.T;
     const head = C.el('div', 'who', E('wTitle'));
@@ -570,7 +597,9 @@
     const undoBtn = button('small', t('undo'), doUndo, 'undo');
     undoBtn.id = 'undoBtn';
     undoBtn.disabled = !undo;
-    if (phase === 'wager') {
+    if (phase === 'dragon') {
+      cave.panel(a, button, row);
+    } else if (phase === 'wager') {
       renderWager(a);
     } else if (phase === 'idle') {
       if (reveal && reveal.options) {
@@ -587,6 +616,8 @@
       const wg = button('small', Extra.T('wager') + (isLast() ? ' ✨' : ''), startWager); wg.id = 'wagerBtn';
       const rv = button('small', Extra.T('review'), openReview); rv.id = 'reviewBtn';
       a.appendChild(row(wg, rv));
+      const dr = button('', Dragon.T('name'), openCave); dr.id = 'dragonBtn';
+      a.appendChild(dr);
     } else if (isChoice() && phase === 'go') {
       const w = C.el('div', 'who', t('answered') + ' ' + Object.keys(picks).length + ' / ' + S.teams.length);
       w.id = 'who';
@@ -621,7 +652,8 @@
       const nm = button('', t('newMatch'), resetMatch);
       nm.id = 'newMatchBtn';
       const rv = button('', Extra.T('review'), openReview); rv.id = 'reviewBtn';
-      a.append(w, rep, rv, row(nm, undoBtn));
+      const dr = button('', Dragon.T('name'), openCave); dr.id = 'dragonBtn';
+      a.append(w, rep, rv, dr, row(nm, undoBtn));
     }
   }
   function renderQuestion() {
@@ -868,6 +900,17 @@
   }
   function publish() {
     if (!room || !Net.connected) return;
+    const d = phase === 'dragon' ? cave.view() : null;
+    if (d) {
+      const teams = {};
+      ids().forEach((n) => { const x = team(n); teams[n] = { name: x.name, color: x.color, score: x.score, streak: x.streak, av: Fx.clean(x.av, n) }; });
+      const v = Object.assign({ lang: S.lang, theme: S.theme, phase: 'dragon', teams, anti: S.anti, quiet: !S.sound, played: S.round, mode: S.mode }, d);
+      const json = JSON.stringify(v);
+      if (json === lastView) return;
+      lastView = json;
+      Net.room(room, 'view').set(v).catch(() => { lastView = ''; Net.denied(); });
+      return;
+    }
     const q = phase === 'wager' ? W.data : isChoice() ? live : question();
     const asking = phase === 'wager' && W.stage === 'question';
     const open = phase === 'go' || phase === 'answer' || asking;
@@ -908,6 +951,7 @@
   function render() {
     Theme.apply(S.theme);
     $('roundInfo').textContent = roundLabel();
+    document.body.classList.toggle('caving', phase === 'dragon');
     renderQuestion();
     renderBoard();
     renderActions();
@@ -1026,7 +1070,7 @@
   window.HostAPI = {
     mode: () => (!$('qSheet').hidden ? editMode : S.mode),
     lang: () => S.lang,
-    busy: () => phase === 'armed' || phase === 'go' || phase === 'answer' || phase === 'wager',
+    busy: () => phase === 'armed' || phase === 'go' || phase === 'answer' || phase === 'wager' || phase === 'dragon',
     total: () => S.total,
     round: () => S.round,
     list: (kind) => JSON.parse(JSON.stringify(kind === 'choice' ? S.quiz : S.questions)),

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>جرس المسابقات</title>
-<link rel="stylesheet" href="app.css?v=14">
+<link rel="stylesheet" href="app.css?v=15">
 <style>
 html,body{height:100dvh;overflow:hidden;user-select:none;-webkit-user-select:none}
 body{display:flex;flex-direction:column;gap:10px;padding:10px}
@@ -45,8 +45,8 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
 #picker button{flex-shrink:0;min-height:72px;border-radius:22px;color:#fff;font-weight:900;font-size:1.3rem}
 </style>
 <link rel="preconnect" href="https://www.gstatic.com">
-<script src="common.js?v=14"></script>
-<script src="theme.js?v=14"></script>
+<script src="common.js?v=15"></script>
+<script src="theme.js?v=15"></script>
 </head>
 <body>
   <div class="scores" id="scores"></div>
@@ -56,17 +56,19 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
   <button id="buzz" type="button" disabled hidden><span id="main"></span><span id="sub"></span></button>
   <div id="opts" hidden></div>
   <div id="wager" class="xbox" hidden></div>
+  <div id="dragonBox" hidden></div>
   <div id="setup" hidden></div>
   <button id="edit" hidden></button>
   <button id="change" hidden></button>
 <script>C.setLang(C.lang);C.icons();Theme.apply(Theme.saved());</script>
 <script src="firebase-config.js"></script>
-<script src="net.js?v=14"></script>
-<script src="sounds.js?v=14"></script>
-<script src="moves.js?v=14"></script>
-<script src="fx.js?v=14"></script>
-<script src="qr.js?v=14"></script>
-<script src="extra.js?v=14"></script>
+<script src="net.js?v=15"></script>
+<script src="sounds.js?v=15"></script>
+<script src="moves.js?v=15"></script>
+<script src="fx.js?v=15"></script>
+<script src="qr.js?v=15"></script>
+<script src="extra.js?v=15"></script>
+<script src="dragon.js?v=15"></script>
 <script>
 (function () {
   'use strict';
@@ -163,7 +165,7 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
   // الخروج من الصفحة أثناء الجولة
   function left() {
     if (!view || !view.anti || !team || !joined || !Net.connected) return;
-    const live = view.phase === 'armed' || view.phase === 'go' || (view.phase === 'wager' && view.wager && view.wager.stage === 'question') || (view.phase === 'answer' && view.turnTeam === team);
+    const live = (view.phase === 'dragon' && view.dragon && view.dragon.phase === 'ask' && view.dragon.inside && view.dragon.inside[team]) || view.phase === 'armed' || view.phase === 'go' || (view.phase === 'wager' && view.wager && view.wager.stage === 'question') || (view.phase === 'answer' && view.turnTeam === team);
     if (!live || flagged === view.goId) return;
     flagged = view.goId;
     Net.room(room, 'flags/' + view.goId + '/' + team).set(true).catch(Net.denied);
@@ -278,6 +280,7 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
     });
     const me = list.find((d) => d.n === team);
     if (team && view && !me) { leave(); return; }
+    if (Dragon.player($('dragonBox'), view, joined ? team : 0, room, list)) { draft = null; renderSetup(); Fx.stop(); Extra.closeSheet(); return; }
 
     const picking = !team;
     $('picker').hidden = !picking;

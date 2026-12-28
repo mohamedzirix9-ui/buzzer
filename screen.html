@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>جرس المسابقات</title>
-<link rel="stylesheet" href="app.css?v=14">
+<link rel="stylesheet" href="app.css?v=15">
 <style>
 body{display:flex;flex-direction:column;gap:2vmin;padding:2.5vmin 3vmin;text-align:center;height:100vh;height:100dvh;overflow:hidden;font-size:clamp(14px,2.2vmin,30px)}
 /* أضواء خلفية متحركة */
@@ -55,8 +55,8 @@ body{display:flex;flex-direction:column;gap:2vmin;padding:2.5vmin 3vmin;text-ali
 @media (orientation:portrait){.stage{flex:none}#fit{position:static;transform:none}#opts{grid-template-columns:1fr}#board{grid-auto-flow:row;grid-template-columns:1fr 1fr}body{overflow:auto;height:auto;min-height:100dvh}.side{width:auto}}
 </style>
 <link rel="preconnect" href="https://www.gstatic.com">
-<script src="common.js?v=14"></script>
-<script src="theme.js?v=14"></script>
+<script src="common.js?v=15"></script>
+<script src="theme.js?v=15"></script>
 </head>
 <body>
   <div class="glow a"></div><div class="glow b"></div>
@@ -79,12 +79,13 @@ body{display:flex;flex-direction:column;gap:2vmin;padding:2.5vmin 3vmin;text-ali
   <div class="bar"><span id="status" class="muted"></span><button class="btn primary" id="report" data-t="report" hidden></button></div>
 <script>C.setLang(C.lang);C.icons();Theme.apply(Theme.saved());</script>
 <script src="firebase-config.js"></script>
-<script src="net.js?v=14"></script>
-<script src="sounds.js?v=14"></script>
-<script src="moves.js?v=14"></script>
-<script src="fx.js?v=14"></script>
-<script src="qr.js?v=14"></script>
-<script src="extra.js?v=14"></script>
+<script src="net.js?v=15"></script>
+<script src="sounds.js?v=15"></script>
+<script src="moves.js?v=15"></script>
+<script src="fx.js?v=15"></script>
+<script src="qr.js?v=15"></script>
+<script src="extra.js?v=15"></script>
+<script src="dragon.js?v=15"></script>
 <script>
 (function () {
   'use strict';
@@ -180,6 +181,7 @@ body{display:flex;flex-direction:column;gap:2vmin;padding:2.5vmin 3vmin;text-ali
     C.setLang((view && view.lang) || C.lang);
     Theme.apply((view && view.theme) || Theme.saved());
     const list = C.teamList(view);
+    if (Dragon.screen(view, list, room)) { Fx.stop(); champOn = ''; return; }
     const problem = Net.error || (room.length !== 6 ? C.t('needCode') : '') || (!Net.connected ? C.t('connecting') : '') || (!hostOnline ? C.t('noHost') : '');
     $('status').textContent = problem;
     $('soundBtn').hidden = C.audioReady();
