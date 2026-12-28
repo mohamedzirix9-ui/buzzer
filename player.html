@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>جرس المسابقات</title>
-<link rel="stylesheet" href="app.css?v=12">
+<link rel="stylesheet" href="app.css?v=14">
 <style>
 html,body{height:100dvh;overflow:hidden;user-select:none;-webkit-user-select:none}
 body{display:flex;flex-direction:column;gap:10px;padding:10px}
@@ -38,14 +38,15 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
 #opts button:disabled{opacity:.35}#opts button.sel,#opts button.good{opacity:1;box-shadow:0 0 0 5px #fff inset}
 #opts button.bad{opacity:1;filter:grayscale(.6)}
 #msg{text-align:center;font-weight:900;font-size:1.2rem}
+#wager{flex:1;min-height:0;overflow-y:auto}
 #picker{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;justify-content:safe center}
 #picker:has(>button:nth-of-type(7)){display:grid;grid-template-columns:1fr 1fr;align-content:start}#picker:has(>button:nth-of-type(7)) h1{grid-column:1/-1}
 #picker h1{text-align:center;font-size:1.5rem}
 #picker button{flex-shrink:0;min-height:72px;border-radius:22px;color:#fff;font-weight:900;font-size:1.3rem}
 </style>
 <link rel="preconnect" href="https://www.gstatic.com">
-<script src="common.js?v=12"></script>
-<script src="theme.js?v=12"></script>
+<script src="common.js?v=14"></script>
+<script src="theme.js?v=14"></script>
 </head>
 <body>
   <div class="scores" id="scores"></div>
@@ -54,16 +55,18 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
   <div id="picker" hidden></div>
   <button id="buzz" type="button" disabled hidden><span id="main"></span><span id="sub"></span></button>
   <div id="opts" hidden></div>
+  <div id="wager" class="xbox" hidden></div>
   <div id="setup" hidden></div>
   <button id="edit" hidden></button>
   <button id="change" hidden></button>
 <script>C.setLang(C.lang);C.icons();Theme.apply(Theme.saved());</script>
 <script src="firebase-config.js"></script>
-<script src="net.js?v=12"></script>
-<script src="sounds.js?v=12"></script>
-<script src="moves.js?v=12"></script>
-<script src="fx.js?v=12"></script>
-<script src="qr.js?v=12"></script>
+<script src="net.js?v=14"></script>
+<script src="sounds.js?v=14"></script>
+<script src="moves.js?v=14"></script>
+<script src="fx.js?v=14"></script>
+<script src="qr.js?v=14"></script>
+<script src="extra.js?v=14"></script>
 <script>
 (function () {
   'use strict';
@@ -160,7 +163,7 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
   // الخروج من الصفحة أثناء الجولة
   function left() {
     if (!view || !view.anti || !team || !joined || !Net.connected) return;
-    const live = view.phase === 'armed' || view.phase === 'go' || (view.phase === 'answer' && view.turnTeam === team);
+    const live = view.phase === 'armed' || view.phase === 'go' || (view.phase === 'wager' && view.wager && view.wager.stage === 'question') || (view.phase === 'answer' && view.turnTeam === team);
     if (!live || flagged === view.goId) return;
     flagged = view.goId;
     Net.room(room, 'flags/' + view.goId + '/' + team).set(true).catch(Net.denied);
@@ -200,6 +203,18 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
   }
   let champShown = false;
 
+  // بعد التتويج يراجع كل فريق أجوبته
+  function renderReviewButton(list) {
+    let b = $('myReview');
+    const on = !!(view && view.phase === 'champion' && view.review && team);
+    if (!on) { if (b) b.hidden = true; Extra.closeSheet(); return; }
+    if (!b) {
+      b = C.el('button', 'xbtn go'); b.id = 'myReview';
+      b.addEventListener('click', () => Extra.openReview(Object.values(view.review), C.teamList(view), { me: team }));
+      $('change').before(b);
+    }
+    b.textContent = Extra.T('myReview'); b.hidden = false;
+  }
   function show(main, sub, enabled, win) {
     $('main').textContent = main; $('sub').textContent = sub || '';
     btn.disabled = !enabled; btn.classList.toggle('win', !!win);
@@ -275,7 +290,7 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
     // أول دخول للفريق، أو دخول هاتف جديد
     if (!picking && joined && view && profiles && !draft && view.phase === 'idle' && !(profiles[team] && profiles[team].by === myId)) { openSetup(); return; }
     if (picking || (view && view.phase !== 'idle')) draft = null;
-    if (renderSetup()) { $('buzz').hidden = true; $('opts').hidden = true; $('q').textContent = ''; $('edit').hidden = true; $('scores').hidden = true; playFx(); return; }
+    if (renderSetup()) { $('buzz').hidden = true; $('opts').hidden = true; $('q').textContent = ''; $('edit').hidden = true; $('scores').hidden = true; $('wager').hidden = true; playFx(); return; }
     $('scores').hidden = false;
     if (picking) {
       const p = $('picker');
@@ -291,6 +306,7 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
         p.appendChild(b);
       });
       $('q').textContent = '';
+      $('wager').hidden = true;
       return;
     }
     btn.style.backgroundColor = me ? me.color : '#475569';
@@ -298,6 +314,12 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
     $('q').textContent = view ? (hide ? C.t('seeScreen') : (view.question || '') + (view.answerText && !view.options ? '\n✅ ' + view.answerText : '')) : '';
     $('q').dir = 'auto';
     playFx();
+    if (view && view.phase === 'wager') Fx.stop();
+    const betting = joined && !problem && Extra.playerWager($('wager'), view, team, room);
+    if (!betting) $('wager').hidden = true;
+    renderReviewButton(list);
+    if (betting) { btn.hidden = true; $('opts').hidden = true; $('q').textContent = ''; return; }
+    btn.hidden = false;
     if (renderChoice(problem)) return;
     if (problem || !joined || !view) { show(C.t('wait'), problem, false); return; }
 

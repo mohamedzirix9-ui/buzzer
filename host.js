@@ -8,7 +8,7 @@
 
   let S = null;
   try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
-  const defaults = { lang: C.lang, theme: 'sunset', anti: true, teams: null, total: 5, round: 1, ties: 0, timerOn: true, seconds: 15, autoTie: true, autoRandom: true, point: 1, deduct: false, penalty: 1, allowNeg: true, steal: true, stealSeconds: 5, early: true, reveal: true, lastMult: 1, multPen: false, streakBonus: 0, streakFrom: 3, sound: true, volume: 90, awake: true, mult: 1, history: [], questions: [], quiz: [], mode: 'buzz', choiceSeconds: 20, sets: [], setId: null, fastest: null, champion: null };
+  const defaults = { lang: C.lang, theme: 'sunset', anti: true, teams: null, total: 5, round: 1, ties: 0, timerOn: true, seconds: 15, autoTie: true, autoRandom: true, point: 1, deduct: false, penalty: 1, allowNeg: true, steal: true, stealSeconds: 5, early: true, reveal: true, lastMult: 1, multPen: false, streakBonus: 0, streakFrom: 3, sound: true, volume: 90, awake: true, mult: 1, history: [], questions: [], quiz: [], mode: 'buzz', review: [], choiceSeconds: 20, sets: [], setId: null, fastest: null, champion: null };
   if (!S) {
     S = Object.assign({}, defaults);
     // استرجاع أسماء وألوان الفرق من النسخة السابقة
@@ -31,6 +31,7 @@
   let armTimer = null, decideTimer = null, refs = [];
   let picks = {}, live = null, allTimer = null, editMode = S.mode;
   let room = '', players = {}, lastView = '';
+  let W = null, tvReview = false;
   // حركات الفوز والخسارة: تُنشر للأجهزة الأخرى بعد كل نتيجة
   let fx = null, before = {}, outs = {}, seen = {};
   const scores = () => { const o = {}; S.teams.forEach((x, i) => { o[i + 1] = x.score; }); return o; };
@@ -120,10 +121,10 @@
     turnEndsAt = 0; endsAt = 0;
   }
   function takeUndo() {
-    undo = JSON.stringify({ teams: S.teams, round: S.round, total: S.total, ties: S.ties, history: S.history, mult: S.mult, fastest: S.fastest, champion: S.champion });
+    undo = JSON.stringify({ teams: S.teams, round: S.round, total: S.total, ties: S.ties, history: S.history, mult: S.mult, fastest: S.fastest, champion: S.champion, review: S.review });
   }
   function log(n, result, points, time) {
-    S.history.push({ round: S.round, team: n ? team(n).name : '', color: n ? team(n).color : '', result, points: points || 0, time: time || '' });
+    S.history.push({ n, round: S.round, team: n ? team(n).name : '', color: n ? team(n).color : '', result, points: points || 0, time: time || '' });
     if (S.history.length > 300) S.history.shift();
   }
 
@@ -326,9 +327,21 @@
     if (!next) next = free.find((n) => n > turnTeam) || free[0];
     give(next, 'pass');
   }
+  // سطر في ورقة المراجعة: السؤال وجوابه ونتيجة كل فريق
+  function record(result, q) {
+    const res = {};
+    ids().forEach((n) => { res[n] = 'none'; });
+    S.history.filter((h) => h.round === S.round && h.n).forEach((h) => {
+      res[h.n] = h.result === 'correct' || h.result === 'steal' || h.result === 'wbet' ? 'ok' : 'no';
+    });
+    if (!q && !S.history.some((h) => h.round === S.round)) return;
+    const choice = !!(result && result.options);
+    S.review = (S.review || []).filter((x) => x.r !== S.round).concat({ r: S.round, kind: S.mode, wager: !!(result && result.wager), q: result && result.q ? result.q : q ? q.q : '', a: choice ? result.a : (q && q.a) || (result && result.a) || '', res });
+  }
   function finishRound(result) {
     stopRound();
-    const q = question();
+    const q = isChoice() && result ? null : question();
+    record(result, q || (result ? { q: result.q, a: result.a } : null));
     reveal = result || (q ? { q: q.q, a: S.reveal ? q.a || '' : '' } : null);
     S.mult = 1;
     phase = 'idle';
@@ -359,7 +372,7 @@
     const data = isChoice() ? playable() : null;
     if (isChoice() && !data) { C.toast(t('needQ') + ' ' + S.round); openEditor(S.round - 1); return; }
     C.audio();
-    reveal = null; locked = {}; showAnswer = false;
+    reveal = null; locked = {}; showAnswer = false; tvReview = false;
     fx = null; outs = {}; before = scores(); Fx.stop();
     // أول جولة: يقدّم كل فريق حركة البداية قبل السؤال
     if (!introDone && !S.history.length && S.round === 1) {
@@ -392,15 +405,145 @@
     takeUndo();
     S.teams.forEach((x) => { x.score = 0; x.streak = 0; });
     S.total = Math.max(0, S.total - S.ties);
-    S.round = 1; S.ties = 0; S.history = []; S.mult = 1; S.fastest = null; S.champion = null;
-    stopIntro(); phase = 'idle'; locked = {}; reveal = null; fx = null; Fx.stop(); turnTeam = 0;
+    S.round = 1; S.ties = 0; S.history = []; S.review = []; S.mult = 1; S.fastest = null; S.champion = null;
+    stopIntro(); phase = 'idle'; locked = {}; reveal = null; fx = null; Fx.stop(); turnTeam = 0; W = null; tvReview = false;
     save();
     render();
+  }
+
+  // ---------- المراهنة: رهان سري ثم سؤال واحد للجميع ----------
+  const maxStake = (n) => Math.max(Math.floor(team(n).score), Math.ceil(3 * S.point));
+  function startWager() {
+    if (phase !== 'idle' || intro) return;
+    if (!room || !Net.connected) { C.toast(Net.error || t('connecting')); return; }
+    const data = isChoice() ? playable() : question();
+    if (!data) { C.toast(t('needQ') + ' ' + S.round); openEditor(S.round - 1); return; }
+    C.audio(); stopRound(); Fx.stop(); fx = null; reveal = null; outs = {}; before = scores(); tvReview = false;
+    phase = 'wager';
+    W = { id: 'w' + Date.now().toString(36), stage: 'stake', data, topic: '', stakes: {}, answers: {}, ok: {} };
+    goId = W.id;
+    watchRoom('stakes/' + W.id, (v) => { if (W.stage === 'stake') { ids().forEach((n) => { if (v[n]) W.stakes[n] = Math.max(0, Math.min(maxStake(n), Number(v[n].v) || 0)); }); render(); } });
+    render();
+  }
+  function watchRoom(path, fn) {
+    const id = goId, ref = Net.room(room, path);
+    refs.push(ref);
+    ref.on('value', (s) => { if (W && W.id === id) fn(s.val() || {}); }, Net.denied);
+  }
+  function showWager() {
+    if (!W || W.stage !== 'stake') return;
+    stopRound();
+    W.stage = 'question';
+    startAt = Math.round(Net.now() + 1000);
+    endsAt = startAt + Math.max(isChoice() ? S.choiceSeconds : 45, 5) * 1000;
+    watchRoom('answers/' + W.id, (v) => {
+      if (W.stage !== 'question') return;
+      ids().forEach((n) => { if (v[n] && !W.answers[n]) W.answers[n] = v[n]; });
+      render();
+      const online = ids().filter((n) => players[n] && players[n].online);
+      if (online.length && online.every((n) => W.answers[n] || outs[n])) closeWager();
+    });
+    watchRoom('flags/' + W.id, (v) => { if (S.anti) ids().forEach((n) => { if (v[n] && !outs[n]) { outs[n] = true; C.toast('⚠️ ' + team(n).name + ' · ' + t('h_left')); } }); });
+    sfx('t_alarm');
+    render();
+  }
+  const plain = (s) => String(s || '').toLowerCase().replace(/[\u064B-\u065F\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[^\p{L}\p{N}]+/gu, '');
+  function closeWager() {
+    if (!W || W.stage !== 'question') return;
+    stopRound(); endsAt = 0;
+    W.stage = 'judge';
+    ids().forEach((n) => {
+      const a = W.answers[n];
+      W.ok[n] = !outs[n] && !!a && (isChoice() ? W.data.c.includes(a.c) : !!plain(W.data.a) && plain(a.t) === plain(W.data.a));
+    });
+    if (isChoice()) applyWager(); else render();
+  }
+  function applyWager() {
+    if (!W || W.stage !== 'judge') return;
+    takeUndo();
+    const wins = [], loses = [], results = [], chosen = {};
+    ids().forEach((n) => {
+      const d = team(n), stake = W.stakes[n] || 0, good = !!W.ok[n];
+      if (W.answers[n] && isChoice()) chosen[n] = W.answers[n].c;
+      d.score = num(d.score + (good ? stake : -stake));
+      d.streak = good ? d.streak + 1 : 0;
+      (good ? wins : loses).push(n);
+      log(n, good ? 'wbet' : 'wlost', good ? stake : -stake);
+      results.push({ name: d.name, stake, ok: good });
+    });
+    const data = W.data;
+    const result = isChoice()
+      ? { q: data.q, a: data.c.map((k) => data.options[k]).join(' · '), options: data.options, c: data.c, picks: chosen }
+      : { q: data.q, a: data.a || '' };
+    result.wager = results;
+    W = null; phase = 'idle';
+    sfx(wins.length ? 'correct' : 'wrong');
+    celebrate(wins, loses);
+    finishRound(result);
+  }
+  function cancelWager() { W = null; cancelRound(); }
+  function renderWager(a) {
+    const E = Extra.T;
+    const head = C.el('div', 'who', E('wTitle'));
+    a.appendChild(head);
+    const cancel = button('', E('cancel'), cancelWager, 'x');
+    if (W.stage === 'stake') {
+      const i = C.el('input', 'field'); i.id = 'wTopic'; i.placeholder = E('topic'); i.value = W.topic; i.maxLength = 60; i.dir = 'auto';
+      i.addEventListener('change', () => { W.topic = i.value.trim(); publish(); });
+      head.appendChild(C.el('small', '', E('ready') + ' ' + Object.keys(W.stakes).length + ' / ' + S.teams.length));
+      const go = button('primary big', E('showQ'), () => { W.topic = i.value.trim(); showWager(); }, 'play'); go.id = 'wShow';
+      a.append(i, go, cancel);
+    } else if (W.stage === 'question') {
+      head.appendChild(C.el('small', '', E('answered') + ' ' + Object.keys(W.answers).length + ' / ' + S.teams.length));
+      const stop = button('primary big', E('stop'), closeWager, 'check'); stop.id = 'wStop';
+      a.append(stop, cancel);
+    } else {
+      head.appendChild(C.el('small', '', E('right') + ': ' + (W.data.a || '—')));
+      const box = C.el('div', 'xjudge');
+      a.appendChild(box);
+      ids().forEach((n) => {
+        const ans = W.answers[n];
+        const b = button(W.ok[n] ? 'ok' : 'bad', (W.ok[n] ? '✓ ' : '✗ ') + team(n).name + ' (' + (W.stakes[n] || 0) + '): ' + (outs[n] ? E('left') : ans ? ans.t : E('noAns')), () => { W.ok[n] = !W.ok[n]; render(); });
+        b.dataset.judge = n;
+        box.appendChild(b);
+      });
+      const go = button('primary big', E('announce'), applyWager, 'check'); go.id = 'wAnnounce';
+      a.append(go, cancel);
+    }
+  }
+  function openReview() {
+    Extra.openReview(S.review || [], ids().map(full), { host: {
+      isTv: () => tvReview,
+      tv: () => { tvReview = !tvReview; publish(); },
+      replay: (list) => {
+        if (!list.length) { C.toast(Extra.T('noMissed')); return; }
+        if (matchRunning()) return;
+        const lines = list.map((x) => {
+          const i = x.r - 1, from = x.kind === 'choice' ? S.quiz[i] : S.questions[i];
+          return from && from.q ? { kind: x.kind, item: JSON.parse(JSON.stringify(from)) } : null;
+        }).filter(Boolean);
+        if (!lines.length) { C.toast(Extra.T('noMissed')); return; }
+        if (!confirm(Extra.T('replayed') + ' (' + lines.length + ')?')) return;
+        keepCurrent();
+        const kind = lines[0].kind, items = lines.filter((x) => x.kind === kind).map((x) => x.item);
+        const set = { id: newId(), name: Extra.T('setName') + ' ' + (S.sets.length + 1), questions: kind === 'buzz' ? items : [], quiz: kind === 'choice' ? items : [], total: items.length };
+        S.sets.push(set);
+        S.mode = kind;
+        Extra.closeSheet();
+        useSet(set);
+        C.toast(Extra.T('replayed'));
+      }
+    } });
   }
 
   // المؤقت: مهلة قصيرة لضغطة ما زالت في الطريق
   setInterval(() => {
     if (!window.Net) return;
+    if (phase === 'wager') {
+      $('time').textContent = endsAt ? Math.max(0, Math.ceil((endsAt - Math.max(Net.now(), startAt)) / 1000)) : '';
+      if (endsAt && Net.now() > endsAt + 900) closeWager();
+      return;
+    }
     const end = phase === 'go' ? endsAt : phase === 'answer' ? turnEndsAt : 0;
     const left = end ? Math.max(0, Math.ceil((end - Math.max(Net.now(), phase === 'go' ? startAt : 0)) / 1000)) : '';
     $('time').textContent = left;
@@ -423,10 +566,13 @@
   function renderActions() {
     const a = $('actions');
     a.textContent = '';
+    document.body.classList.toggle('wagering', phase === 'wager');
     const undoBtn = button('small', t('undo'), doUndo, 'undo');
     undoBtn.id = 'undoBtn';
     undoBtn.disabled = !undo;
-    if (phase === 'idle') {
+    if (phase === 'wager') {
+      renderWager(a);
+    } else if (phase === 'idle') {
       if (reveal && reveal.options) {
         const win = ids().filter((n) => reveal.c.includes(reveal.picks[n])).map((n) => team(n).name);
         const w = C.el('div', 'who', '✅ ' + reveal.a);
@@ -438,6 +584,9 @@
       const s = button('primary big', t('start'), start, 'play');
       s.id = 'startBtn';
       a.appendChild(row(m, s, undoBtn));
+      const wg = button('small', Extra.T('wager') + (isLast() ? ' ✨' : ''), startWager); wg.id = 'wagerBtn';
+      const rv = button('small', Extra.T('review'), openReview); rv.id = 'reviewBtn';
+      a.appendChild(row(wg, rv));
     } else if (isChoice() && phase === 'go') {
       const w = C.el('div', 'who', t('answered') + ' ' + Object.keys(picks).length + ' / ' + S.teams.length);
       w.id = 'who';
@@ -471,7 +620,8 @@
       rep.id = 'reportBtn';
       const nm = button('', t('newMatch'), resetMatch);
       nm.id = 'newMatchBtn';
-      a.append(w, rep, row(nm, undoBtn));
+      const rv = button('', Extra.T('review'), openReview); rv.id = 'reviewBtn';
+      a.append(w, rep, rv, row(nm, undoBtn));
     }
   }
   function renderQuestion() {
@@ -718,9 +868,10 @@
   }
   function publish() {
     if (!room || !Net.connected) return;
-    const q = isChoice() ? live : question();
-    const open = phase === 'go' || phase === 'answer';
-    const shown = !open && phase !== 'armed' && reveal;
+    const q = phase === 'wager' ? W.data : isChoice() ? live : question();
+    const asking = phase === 'wager' && W.stage === 'question';
+    const open = phase === 'go' || phase === 'answer' || asking;
+    const shown = !open && phase !== 'armed' && phase !== 'wager' && reveal;
     const answered = {};
     Object.keys(picks).forEach((n) => { answered[n] = true; });
     const teams = {};
@@ -738,8 +889,17 @@
       options: isChoice() ? (phase === 'go' && live ? live.options : shown && reveal.options ? reveal.options : null) : null,
       correct: shown && reveal.options ? reveal.c : null,
       picks: shown && reveal.picks ? reveal.picks : null,
-      answered: isChoice() && phase === 'go' ? answered : null
+      answered: isChoice() && phase === 'go' ? answered : null,
+      wagerResult: shown && reveal.wager ? reveal.wager : null,
+      review: phase === 'champion' || tvReview ? S.review : null,
+      showReview: tvReview
     };
+    if (phase === 'wager') {
+      const max = {}, done = {};
+      ids().forEach((n) => { max[n] = maxStake(n); if (W.stage === 'stake' ? W.stakes[n] !== undefined : W.answers[n]) done[n] = true; });
+      v.wager = { id: W.id, stage: W.stage, topic: W.topic, max, done };
+      if (asking && isChoice()) v.options = W.data.options;
+    }
     const json = JSON.stringify(v);
     if (json === lastView) return;
     lastView = json;
@@ -866,7 +1026,7 @@
   window.HostAPI = {
     mode: () => (!$('qSheet').hidden ? editMode : S.mode),
     lang: () => S.lang,
-    busy: () => phase === 'armed' || phase === 'go' || phase === 'answer',
+    busy: () => phase === 'armed' || phase === 'go' || phase === 'answer' || phase === 'wager',
     total: () => S.total,
     round: () => S.round,
     list: (kind) => JSON.parse(JSON.stringify(kind === 'choice' ? S.quiz : S.questions)),

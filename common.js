@@ -18,7 +18,7 @@
     round:['جولة','Manche','Round'], tiebreak:['جولة فاصلة','Prolongation','Tie-breaker'], tieAdded:['تعادل! أضيفت جولة فاصلة','Égalité ! Manche en plus','Tie! Extra round added'],
     first:['أول من ضغط','Premier à buzzer','First to buzz'], steal:['فرصة سرقة النقطة','Vol de point','Steal chance'], passed:['نُقل الدور','Tour transféré','Turn passed'], random:['انتهى الوقت: اختيار عشوائي','Temps écoulé : tirage','Time up: random pick'],
     noAnswer:['لا إجابة','Sans réponse','No answer'], sec:['ثانية','s','s'], champion:['البطل','Champion','Champion'], draw:['تعادل','Égalité','Draw'],
-    report:['صورة النتيجة','Image du résultat','Result image'], newMatch:['مباراة جديدة','Nouvelle partie','New match'], fastest:['أسرع ضغطة','Buzz le plus rapide','Fastest buzz'], rounds:['الجولات','Manches','Rounds'],
+    report:['صورة النتيجة','Image du résultat','Result image'], h_wbet:['ربح الرهان','Pari gagné','Bet won'], h_wlost:['خسر الرهان','Pari perdu','Bet lost'], newMatch:['مباراة جديدة','Nouvelle partie','New match'], fastest:['أسرع ضغطة','Buzz le plus rapide','Fastest buzz'], rounds:['الجولات','Manches','Rounds'],
     question:['السؤال','Question','Question'], answer:['الجواب','Réponse','Answer'], show:['أظهر','Voir','Show'], saved:['تم الحفظ','Enregistré','Saved'],
     modeBuzz:['سباق الجرس','Course au buzzer','Buzzer race'], modeChoice:['تحدي الاختيارات','Le défi des choix','Choice challenge'],
     sets:['مجموعاتي المحفوظة','Mes séries enregistrées','My saved sets'], setWord:['مجموعة','Série','Set'], save:['حفظ','Enregistrer','Save'], openSet:['فتح','Ouvrir','Open'], opened:['مفتوحة','Ouverte','Open now'],
