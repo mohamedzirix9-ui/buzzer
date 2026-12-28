@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>جرس المسابقات</title>
-<link rel="stylesheet" href="app.css?v=15">
+<link rel="stylesheet" href="app.css?v=17">
 <style>
 html,body{height:100dvh;overflow:hidden;user-select:none;-webkit-user-select:none}
 body{display:flex;flex-direction:column;gap:10px;padding:10px}
@@ -45,8 +45,9 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
 #picker button{flex-shrink:0;min-height:72px;border-radius:22px;color:#fff;font-weight:900;font-size:1.3rem}
 </style>
 <link rel="preconnect" href="https://www.gstatic.com">
-<script src="common.js?v=15"></script>
-<script src="theme.js?v=15"></script>
+<script src="common.js?v=17"></script>
+<script src="theme.js?v=17"></script>
+<style>#buzz:disabled #main,#buzz:disabled #sub{text-shadow:0 0 6px #000,0 2px 8px #000}#edit,#change{background:var(--card)!important;color:var(--text)!important;border-radius:99px;padding:5px 18px;align-self:center}#edit[hidden]{display:none}</style>
 </head>
 <body>
   <div class="scores" id="scores"></div>
@@ -62,13 +63,13 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
   <button id="change" hidden></button>
 <script>C.setLang(C.lang);C.icons();Theme.apply(Theme.saved());</script>
 <script src="firebase-config.js"></script>
-<script src="net.js?v=15"></script>
-<script src="sounds.js?v=15"></script>
-<script src="moves.js?v=15"></script>
-<script src="fx.js?v=15"></script>
-<script src="qr.js?v=15"></script>
-<script src="extra.js?v=15"></script>
-<script src="dragon.js?v=15"></script>
+<script src="net.js?v=17"></script>
+<script src="sounds.js?v=17"></script>
+<script src="moves.js?v=17"></script>
+<script src="fx.js?v=17"></script>
+<script src="qr.js?v=17"></script>
+<script src="extra.js?v=17"></script>
+<script src="dragon.js?v=17"></script>
 <script>
 (function () {
   'use strict';
@@ -171,7 +172,8 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
     Net.room(room, 'flags/' + view.goId + '/' + team).set(true).catch(Net.denied);
     render();
   }
-  window.addEventListener('blur', left);
+  // blur يحدث أيضاً عند سحب شريط الإشعارات، لذلك يمكن للحَكَم تعطيله
+  window.addEventListener('blur', () => { if (view && view.antiBlur !== false) left(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') left(); });
   document.addEventListener('contextmenu', (e) => { if (view && view.anti) e.preventDefault(); });
 

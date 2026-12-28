@@ -4,13 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>جرس المسابقات</title>
-<link rel="stylesheet" href="app.css?v=15">
+<link rel="stylesheet" href="app.css?v=17">
 <style>
 .wrap{padding-bottom:230px;display:flex;flex-direction:column;gap:12px}
 .top{display:flex;gap:8px;align-items:center}
 .pill{flex:1;justify-content:flex-start;min-width:0;padding:6px 10px;overflow:hidden;white-space:nowrap}.pill span{font-size:.72rem}
 .pill b{direction:ltr;letter-spacing:2px;font-size:1.1rem}
-.info{display:flex;justify-content:space-between;align-items:center;font-weight:900;padding:0 4px}
+.info{display:flex;justify-content:space-between;align-items:center;font-weight:900;padding:6px 12px;background:var(--card);border-radius:14px}
 .info .time{font-size:1.5rem;color:var(--accent);font-variant-numeric:tabular-nums;direction:ltr}
 .q .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px}
 .q .nav{display:flex;gap:6px;direction:ltr}.q .nav button{width:40px;height:36px;border-radius:12px;background:rgba(255,255,255,.1);font-weight:900}
@@ -28,7 +28,7 @@
 .fx button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px;border-radius:16px;font-weight:800;font-size:.78rem}
 .dockbar{position:fixed;bottom:0;left:0;right:0;z-index:20;background:linear-gradient(transparent,var(--bg) 18px);padding:22px 14px calc(14px + env(safe-area-inset-bottom,0px))}
 .dockbar>div{width:min(100%,532px);margin:0 auto;display:flex;flex-direction:column;gap:8px}
-.cols{display:flex;gap:8px}.cols>*{flex:1}.cols>.small{flex:0 0 76px}
+.cols{display:flex;gap:8px}.cols>*{flex:1}.cols>.small{flex:0 0 76px}.cols.even>.small{flex:1}#startBtn{font-size:1.05rem;padding-inline:8px}
 .big{min-height:66px;font-size:1.3rem}
 .who{text-align:center;font-weight:900;font-size:1.05rem}.who small{display:block;color:var(--muted)}
 .setrow{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;font-weight:700;font-size:.9rem}
@@ -58,10 +58,13 @@ textarea.qin{min-height:64px}
 .teamstat{align-items:center;display:flex;justify-content:space-between;font-weight:800;padding:6px 0}
 </style>
 <link rel="preconnect" href="https://www.gstatic.com">
-<script src="common.js?v=15"></script>
-<script src="theme.js?v=15"></script>
+<script src="common.js?v=17"></script>
+<script src="theme.js?v=17"></script>
 <style>body.caving #qCard,body.caving #board,body.caving #modeSeg,body.caving .info,body.caving #aiFab,body.caving section.fx{display:none!important}</style>
 <style>#actions .dinfo{background:#fbe9cc!important;color:#2a1220!important;font-weight:800;padding:10px 12px}#actions .dinfo *{color:inherit!important}</style>
+<style>#setSheet .body{gap:8px}#setSheet .setg{padding:0 14px;flex-shrink:0}#setSheet .setg>summary{display:flex;align-items:center;gap:10px;min-height:56px;font-weight:900;cursor:pointer;list-style:none}#setSheet .setg>summary::-webkit-details-marker{display:none}#setSheet .setg>summary i{font-style:normal;font-size:1.25rem}#setSheet .setg>summary::after{content:"▾";margin-inline-start:auto;opacity:.6;transition:.2s}#setSheet .setg[open]>summary::after{transform:rotate(180deg)}#setSheet .setg[open]{padding-bottom:12px}#setSheet .setrow{border-top:1px solid var(--line);padding:6px 0}#setSheet .setrow.sub{padding-inline-start:14px}#setSheet .setrow.off{opacity:.4}#setSheet .setg h3{margin:12px 0 8px}</style>
+<style>body:has(#setSheet:not([hidden])) #aiFab,body:has(#histSheet:not([hidden])) #aiFab,body:has(#roomSheet:not([hidden])) #aiFab{display:none!important}</style>
+<style>#multBtn{direction:ltr}.info #time{margin-inline-start:auto;margin-inline-end:10px}#aiFab.docked{position:static;z-index:auto;width:46px;height:46px;flex-shrink:0;animation:none;filter:none}</style>
 </head>
 <body>
 <main class="wrap">
@@ -125,50 +128,62 @@ textarea.qin{min-height:64px}
 <div class="sheet" id="setSheet" hidden><div>
   <header><h2 data-t="settings"></h2><button class="icon-btn" data-close data-i="x"></button></header>
   <div class="body">
-    <section class="card"><h3 data-t="teams"></h3><div id="teamList"></div><button class="btn" id="addTeam" data-t="addTeam" style="width:100%"></button></section>
-    <section class="card"><h3 data-t="timerRounds"></h3>
+    <details class="card setg" open><summary><i aria-hidden="true">👥</i><span data-t="teams"></span></summary>
+      <div id="teamList"></div><button class="btn" id="addTeam" data-t="addTeam" style="width:100%"></button>
+    </details>
+    <details class="card setg"><summary><i aria-hidden="true">🏁</i><span data-t="g_match"></span></summary>
       <label class="setrow"><span data-t="totalRounds"></span><input class="field" type="number" min="0" max="99" data-k="total"></label>
-      <label class="setrow"><span data-t="timerOn"></span><input type="checkbox" data-k="timerOn"></label>
-      <label class="setrow"><span data-t="seconds"></span><input class="field" type="number" min="5" max="180" data-k="seconds"></label>
       <label class="setrow"><span data-t="autoTie"></span><input type="checkbox" data-k="autoTie"></label>
-      <label class="setrow"><span data-t="autoRandom"></span><input type="checkbox" data-k="autoRandom"></label>
-      <label class="setrow"><span data-t="choiceSec"></span><input class="field" type="number" min="5" max="180" data-k="choiceSeconds"></label></section>
-    <section class="card"><h3 data-t="rules"></h3>
+      <label class="setrow"><span data-t="lastMult"></span><input class="field" type="number" min="1" max="3" data-k="lastMult"></label>
+      <label class="setrow"><span data-t="reveal"></span><input type="checkbox" data-k="reveal"></label>
+    </details>
+    <details class="card setg"><summary><i aria-hidden="true">⭐</i><span data-t="g_points"></span></summary>
       <label class="setrow"><span data-t="points"></span><input class="field" type="number" step="0.5" min="0.1" max="1000" data-k="point"></label>
       <label class="setrow"><span data-t="deduct"></span><input type="checkbox" data-k="deduct"></label>
-      <label class="setrow"><span data-t="penalty"></span><input class="field" type="number" step="0.5" min="0" max="1000" data-k="penalty"></label>
-      <label class="setrow"><span data-t="allowNeg"></span><input type="checkbox" data-k="allowNeg"></label>
-      <label class="setrow"><span data-t="stealOn"></span><input type="checkbox" data-k="steal"></label>
-      <label class="setrow"><span data-t="stealSec"></span><input class="field" type="number" min="3" max="60" data-k="stealSeconds"></label>
-      <label class="setrow"><span><span data-t="early"></span><br><small class="muted" data-t="earlyHelp"></small></span><input type="checkbox" data-k="early"></label>
-      <label class="setrow"><span data-t="reveal"></span><input type="checkbox" data-k="reveal"></label>
-      <label class="setrow"><span><span data-t="antiCheat"></span><br><small class="muted" data-t="antiHelp"></small></span><input type="checkbox" data-k="anti"></label>
-      <label class="setrow"><span data-t="lastMult"></span><input class="field" type="number" min="1" max="3" data-k="lastMult"></label>
-      <label class="setrow"><span data-t="multPen"></span><input type="checkbox" data-k="multPen"></label>
+      <label class="setrow sub" data-dep="deduct"><span data-t="penalty"></span><input class="field" type="number" step="0.5" min="0" max="1000" data-k="penalty"></label>
+      <label class="setrow sub" data-dep="deduct"><span data-t="multPen"></span><input type="checkbox" data-k="multPen"></label>
+      <label class="setrow"><span><span data-t="allowNeg"></span><br><small class="muted" data-t="allowNegHelp"></small></span><input type="checkbox" data-k="allowNeg"></label>
       <label class="setrow"><span data-t="streakBonus"></span><input class="field" type="number" step="0.5" min="0" max="100" data-k="streakBonus"></label>
-      <label class="setrow"><span data-t="streakFrom"></span><input class="field" type="number" min="2" max="20" data-k="streakFrom"></label></section>
-    <section class="card"><h3 data-t="soundScreen"></h3>
+      <label class="setrow sub" data-dep="streakBonus"><span data-t="streakFrom"></span><input class="field" type="number" min="2" max="20" data-k="streakFrom"></label>
+    </details>
+    <details class="card setg"><summary><i aria-hidden="true">⚡</i><span data-t="modeBuzz"></span></summary>
+      <label class="setrow"><span data-t="timerOn"></span><input type="checkbox" data-k="timerOn"></label>
+      <label class="setrow sub" data-dep="timerOn"><span data-t="seconds"></span><input class="field" type="number" min="5" max="180" data-k="seconds"></label>
+      <label class="setrow sub" data-dep="timerOn"><span data-t="autoRandom"></span><input type="checkbox" data-k="autoRandom"></label>
+      <label class="setrow"><span><span data-t="early"></span><br><small class="muted" data-t="earlyHelp"></small></span><input type="checkbox" data-k="early"></label>
+      <label class="setrow"><span data-t="stealOn"></span><input type="checkbox" data-k="steal"></label>
+      <label class="setrow sub" data-dep="steal"><span data-t="stealSec"></span><input class="field" type="number" min="3" max="60" data-k="stealSeconds"></label>
+    </details>
+    <details class="card setg"><summary><i aria-hidden="true">🔠</i><span data-t="modeChoice"></span></summary>
+      <label class="setrow"><span data-t="choiceSec"></span><input class="field" type="number" min="5" max="180" data-k="choiceSeconds"></label>
+    </details>
+    <details class="card setg"><summary><i aria-hidden="true">🛡️</i><span data-t="g_anti"></span></summary>
+      <label class="setrow"><span><span data-t="antiCheat"></span><br><small class="muted" data-t="antiHelp"></small></span><input type="checkbox" data-k="anti"></label>
+      <label class="setrow sub" data-dep="anti"><span><span data-t="antiBlur"></span><br><small class="muted" data-t="antiBlurHelp"></small></span><input type="checkbox" data-k="antiBlur"></label>
+    </details>
+    <details class="card setg"><summary><i aria-hidden="true">🔊</i><span data-t="soundScreen"></span></summary>
       <label class="setrow"><span data-t="sound"></span><input type="checkbox" data-k="sound"></label>
-      <label class="setrow"><span data-t="volume"></span><input type="range" min="0" max="100" data-k="volume"></label>
-      <label class="setrow"><span data-t="awake"></span><input type="checkbox" data-k="awake"></label></section>
-    <section class="card"><h3 data-t="look"></h3>
+      <label class="setrow sub" data-dep="sound"><span data-t="volume"></span><input type="range" min="0" max="100" data-k="volume"></label>
+      <label class="setrow"><span data-t="awake"></span><input type="checkbox" data-k="awake"></label>
+    </details>
+    <details class="card setg"><summary><i aria-hidden="true">🎨</i><span data-t="look"></span></summary>
       <div class="seg" id="langSeg"><button data-l="ar">العربية</button><button data-l="fr">Français</button><button data-l="en">English</button></div>
-      </section>
-    <section class="card"><h3 data-t="themes"></h3><div class="themes" id="themeSeg"></div></section>
+      <h3 data-t="themes"></h3><div class="themes" id="themeSeg"></div>
+    </details>
     <button class="btn bad" id="reset" data-t="reset"></button>
   </div>
 </div></div>
 <script>C.setLang(C.lang);C.icons();Theme.apply(Theme.saved());</script>
 <script src="firebase-config.js"></script>
-<script src="net.js?v=15"></script>
-<script src="sounds.js?v=15"></script>
-<script src="moves.js?v=15"></script>
-<script src="fx.js?v=15"></script>
-<script src="qr.js?v=15"></script>
-<script src="extra.js?v=15"></script>
-<script src="dragon.js?v=15"></script>
-<script src="dragon-host.js?v=15"></script>
-<script src="host.js?v=15"></script>
-<script src="ai.js?v=15"></script>
+<script src="net.js?v=17"></script>
+<script src="sounds.js?v=17"></script>
+<script src="moves.js?v=17"></script>
+<script src="fx.js?v=17"></script>
+<script src="qr.js?v=17"></script>
+<script src="extra.js?v=17"></script>
+<script src="dragon.js?v=17"></script>
+<script src="dragon-host.js?v=17"></script>
+<script src="host.js?v=17"></script>
+<script src="ai.js?v=17"></script>
 </body>
 </html>

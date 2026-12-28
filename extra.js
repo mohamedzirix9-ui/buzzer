@@ -2,11 +2,11 @@
 (function () {
   'use strict';
   const D = {
-    ar: { wager: '🎲 المراهنة', wTitle: '🎲 سؤال المراهنة', topic: 'موضوع السؤال (يظهر للفرق قبل الرهان)', stakes: 'الفرق تختار رهانها سراً', ready: 'راهن', showQ: 'اعرض السؤال', cancel: 'إلغاء', yours: 'رصيدك', bet: 'كم تراهن؟', none: 'لا شيء', quarter: 'الربع', half: 'النصف', all: 'الكل', lock: 'ثبّت الرهان', locked: '🔒 ثُبّت رهانك', win: 'إن أصبت', lose: 'إن أخطأت', write: 'اكتب جواب فريقك', send: 'أرسل الجواب', sent: '✓ وصل جوابك', answered: 'أجاب', stop: 'أنهِ الوقت', judge: 'صحّح الأجوبة', announce: 'أعلن النتيجة', noAns: 'لم يجب', right: 'الجواب', left: 'غادر الصفحة', results: 'نتيجة المراهنة', oral: 'اكتبوا الجواب في هواتفكم', secs: 'ثانية',
+    ar: { mine: 'رهانكم', broke: 'رصيدكم 0: لا رهان لكم هذه المرة، لكن يمكنكم الإجابة', wager: '🎲 المراهنة', wTitle: '🎲 سؤال المراهنة', topic: 'موضوع السؤال (يظهر للفرق قبل الرهان)', stakes: 'الفرق تختار رهانها سراً', ready: 'راهن', showQ: 'اعرض السؤال', cancel: 'إلغاء', yours: 'رصيدك', bet: 'كم تراهن؟', none: 'لا شيء', quarter: 'الربع', half: 'النصف', all: 'الكل', lock: 'ثبّت الرهان', locked: '🔒 ثُبّت رهانك', win: 'إن أصبت', lose: 'إن أخطأت', write: 'اكتب جواب فريقك', send: 'أرسل الجواب', sent: '✓ وصل جوابك', answered: 'أجاب', stop: 'أنهِ الوقت', judge: 'صحّح الأجوبة', announce: 'أعلن النتيجة', noAns: 'لم يجب', right: 'الجواب', left: 'غادر الصفحة', results: 'نتيجة المراهنة', oral: 'اكتبوا الجواب في هواتفكم', secs: 'ثانية',
       review: '📝 ورقة المراجعة', myReview: '📝 راجع أجوبتك', close: 'إغلاق', allQ: 'كل الأسئلة', missed: 'الأخطاء فقط', success: 'نسبة النجاح', got: 'أصاب', of: 'من', nobody: 'لم يُصب أحد', solved: 'أجاب', oralQ: 'سؤال شفوي', share: '📤 أرسلها صورة', copy: '📋 انسخ النص', copied: 'نُسخ ✓', replay: '🔁 أعد لعب الأخطاء', replayed: 'مباراة جديدة بالأسئلة التي أخطأتم فيها', noMissed: 'لا توجد أخطاء لإعادتها 👏', toTv: '📺 اعرضها على الشاشة', offTv: '📺 أخفها من الشاشة', empty: 'لم تُلعب أي جولة بعد', hardest: 'الأصعب أولاً', teamsT: 'الفرق', you: 'فريقك', setName: 'أسئلة المراجعة', all_ok:'أصاب الجميع', some_ok:'أصاب البعض', qs:'الأسئلة', ansL:'الجواب', ranking:'ترتيب الفرق', page:'صفحة', youOk:'أجبت صحيحاً', youNo:'أخطأت', hard: 'أسئلة صعبة' },
-    fr: { wager: '🎲 Pari', wTitle: '🎲 Question pari', topic: 'Thème (visible avant le pari)', stakes: 'Les équipes misent en secret', ready: 'Ont misé', showQ: 'Afficher la question', cancel: 'Annuler', yours: 'Votre score', bet: 'Votre mise ?', none: 'Rien', quarter: 'Quart', half: 'Moitié', all: 'Tout', lock: 'Valider la mise', locked: '🔒 Mise validée', win: 'Si juste', lose: 'Si faux', write: 'Écrivez la réponse', send: 'Envoyer', sent: '✓ Réponse reçue', answered: 'Ont répondu', stop: 'Fin du temps', judge: 'Corriger', announce: 'Annoncer', noAns: 'Pas de réponse', right: 'Réponse', left: 'A quitté la page', results: 'Résultat du pari', oral: 'Écrivez la réponse sur vos téléphones', secs: 's',
+    fr: { mine: 'Votre mise', broke: 'Score à 0 : pas de pari cette fois, mais vous pouvez répondre', wager: '🎲 Pari', wTitle: '🎲 Question pari', topic: 'Thème (visible avant le pari)', stakes: 'Les équipes misent en secret', ready: 'Ont misé', showQ: 'Afficher la question', cancel: 'Annuler', yours: 'Votre score', bet: 'Votre mise ?', none: 'Rien', quarter: 'Quart', half: 'Moitié', all: 'Tout', lock: 'Valider la mise', locked: '🔒 Mise validée', win: 'Si juste', lose: 'Si faux', write: 'Écrivez la réponse', send: 'Envoyer', sent: '✓ Réponse reçue', answered: 'Ont répondu', stop: 'Fin du temps', judge: 'Corriger', announce: 'Annoncer', noAns: 'Pas de réponse', right: 'Réponse', left: 'A quitté la page', results: 'Résultat du pari', oral: 'Écrivez la réponse sur vos téléphones', secs: 's',
       review: '📝 Fiche de révision', myReview: '📝 Mes réponses', close: 'Fermer', allQ: 'Toutes', missed: 'Les erreurs', success: 'Réussite', got: 'Réussi par', of: 'sur', nobody: 'Personne', solved: 'Trouvé par', oralQ: 'Question orale', share: '📤 Partager en image', copy: '📋 Copier le texte', copied: 'Copié ✓', replay: '🔁 Rejouer les erreurs', replayed: 'Nouvelle partie avec les questions ratées', noMissed: 'Aucune erreur 👏', toTv: '📺 Afficher sur l’écran', offTv: '📺 Masquer', empty: 'Aucune manche jouée', hardest: 'Les plus dures d’abord', teamsT: 'Équipes', you: 'Vous', setName: 'Révision', all_ok:'Tous justes', some_ok:'Certains justes', qs:'Questions', ansL:'Réponse', ranking:'Classement', page:'Page', youOk:'Juste', youNo:'Faux', hard: 'Questions difficiles' },
-    en: { wager: '🎲 Wager', wTitle: '🎲 Wager question', topic: 'Topic (shown before betting)', stakes: 'Teams bet in secret', ready: 'Bets in', showQ: 'Show question', cancel: 'Cancel', yours: 'Your score', bet: 'Your stake?', none: 'Nothing', quarter: 'Quarter', half: 'Half', all: 'All in', lock: 'Lock stake', locked: '🔒 Stake locked', win: 'If right', lose: 'If wrong', write: 'Type your team’s answer', send: 'Send', sent: '✓ Answer received', answered: 'Answered', stop: 'End time', judge: 'Mark answers', announce: 'Announce', noAns: 'No answer', right: 'Answer', left: 'Left the page', results: 'Wager results', oral: 'Type your answer on your phone', secs: 's',
+    en: { mine: 'Your bet', broke: 'Score is 0: no bet this time, but you can still answer', wager: '🎲 Wager', wTitle: '🎲 Wager question', topic: 'Topic (shown before betting)', stakes: 'Teams bet in secret', ready: 'Bets in', showQ: 'Show question', cancel: 'Cancel', yours: 'Your score', bet: 'Your stake?', none: 'Nothing', quarter: 'Quarter', half: 'Half', all: 'All in', lock: 'Lock stake', locked: '🔒 Stake locked', win: 'If right', lose: 'If wrong', write: 'Type your team’s answer', send: 'Send', sent: '✓ Answer received', answered: 'Answered', stop: 'End time', judge: 'Mark answers', announce: 'Announce', noAns: 'No answer', right: 'Answer', left: 'Left the page', results: 'Wager results', oral: 'Type your answer on your phone', secs: 's',
       review: '📝 Review sheet', myReview: '📝 Review my answers', close: 'Close', allQ: 'All', missed: 'Mistakes', success: 'Success', got: 'Solved by', of: 'of', nobody: 'Nobody got it', solved: 'Solved by', oralQ: 'Oral question', share: '📤 Share as image', copy: '📋 Copy text', copied: 'Copied ✓', replay: '🔁 Replay mistakes', replayed: 'New match with the missed questions', noMissed: 'No mistakes 👏', toTv: '📺 Show on screen', offTv: '📺 Hide from screen', empty: 'No rounds played yet', hardest: 'Hardest first', teamsT: 'Teams', you: 'You', setName: 'Review', all_ok:'All correct', some_ok:'Some correct', qs:'Questions', ansL:'Answer', ranking:'Ranking', page:'Page', youOk:'Correct', youNo:'Wrong', hard: 'Hard questions' }
   };
   const T = (k) => (D[C.lang] || D.ar)[k];
@@ -228,7 +228,8 @@ body:has(#xsheet) #aiFab,body.wagering #aiFab{display:none!important}
     box.textContent = '';
     box.appendChild(el('div', 'xc', T('wTitle') + (w.topic ? ': ' + w.topic : '')));
     if (w.stage === 'stake') {
-      if (stake !== null) box.append(el('div', 'xc', T('locked')), el('div', 'xc xbig', String(stake)));
+      if (max <= 0) { const no = el('div', 'xc', T('broke')); no.id = 'broke'; box.appendChild(no); }
+      else if (stake !== null) box.append(el('div', 'xc', T('locked')), el('div', 'xc xbig', String(stake)));
       else {
         box.append(el('div', 'xmuted', T('yours') + ': ' + (me ? me.score : 0) + ' · ' + T('bet')), el('div', 'xc xbig', String(pick)));
         const quick = el('div', 'xrow');
@@ -238,12 +239,12 @@ body:has(#xsheet) #aiFab,body.wagering #aiFab{display:none!important}
         step.append(btn('xbtn', '−1', () => { pick = Math.max(0, num(pick - 1)); playerWager(box, view, team, room); }), btn('xbtn', '+1', () => { pick = Math.min(max, num(pick + 1)); playerWager(box, view, team, room); }));
         const go = btn('xbtn go', T('lock'), () => { mem(sKey, pick); Net.room(room, 'stakes/' + w.id + '/' + team).set({ v: pick }).catch(Net.denied); playerWager(box, view, team, room); });
         go.id = 'lockBtn';
-        box.append(quick, step, go, el('div', 'xc', T('win') + ': +' + pick + ' · ' + T('lose') + ': −' + pick));
+        box.append(quick, step, go, el('div', 'xc', T('win') + ': \u200E+' + pick + ' · ' + T('lose') + ': \u200E−' + pick));
       }
       return true;
     }
     const send = (value) => { mem(aKey, value); Net.room(room, 'answers/' + w.id + '/' + team).set(typeof value === 'number' ? { c: value, r: 0 } : { t: value, r: 0 }).catch(Net.denied); playerWager(box, view, team, room); };
-    box.appendChild(el('div', 'xmuted', T('bet').replace('?', '').replace('؟', '') + ': ' + (stake === null ? 0 : stake)));
+    box.appendChild(el('div', 'xmuted', T('mine') + ': ' + (stake === null ? 0 : stake)));
     if (w.stage !== 'question') { box.appendChild(el('div', 'xc', ans === null ? T('noAns') : T('sent'))); return true; }
     if (view.question && !view.anti) { const q = el('div', 'xc', view.question); q.dir = 'auto'; box.appendChild(q); }
     if (ans !== null) box.appendChild(el('div', 'xc', T('sent')));
@@ -282,7 +283,7 @@ body:has(#xsheet) #aiFab,body.wagering #aiFab{display:none!important}
     }
     box.appendChild(el('div', 'xc', T('results')));
     const row = el('div', 'xchips'); row.style.justifyContent = 'center';
-    list(res).forEach((x, i) => { const s = el('span', x.ok ? 'ok' : 'no', x.name + ' ' + (x.ok ? '+' : '−') + x.stake); s.style.animation = 'pop .4s ' + (i * .5) + 's both'; row.appendChild(s); });
+    list(res).forEach((x, i) => { const s = el('span', x.ok ? 'ok' : 'no', x.name + (x.stake ? ' \u200E' + (x.ok ? '+' : '−') + x.stake : ' · 0')); s.style.animation = 'pop .4s ' + (i * .5) + 's both'; row.appendChild(s); });
     box.appendChild(row);
   }
 

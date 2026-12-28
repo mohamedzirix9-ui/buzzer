@@ -311,18 +311,24 @@
   function dress() { skin(fab); skin(panel); fab.innerHTML = bot(); fab.setAttribute('aria-label', botName()); render(); }
 
   // السحب وحفظ المكان (كنسبة من الشاشة حتى يبقى ظاهراً عند تدويرها)
-  let pos = read(K.pos, { x: 0.03, y: (innerHeight - 160) / innerHeight });
+  // ما لم يسحبه الحكم يبقى داخل شريط الجولة، فلا يغطي أي زر
+  const home = document.querySelector('.info');
+  let pos = read(K.pos, null);
   const place = () => {
+    if (!pos) return;
     fab.style.left = Math.max(6, Math.min(innerWidth - 76, pos.x * innerWidth)) + 'px';
     fab.style.top = Math.max(6, Math.min(innerHeight - 76, pos.y * innerHeight)) + 'px';
   };
+  if (!pos && home) { fab.classList.add('docked'); home.appendChild(fab); } else if (!pos) pos = { x: 0.03, y: (innerHeight - 160) / innerHeight };
   let start = null, moved = false;
-  fab.addEventListener('pointerdown', (e) => { start = { x: e.clientX, y: e.clientY, l: fab.offsetLeft, t: fab.offsetTop }; moved = false; fab.setPointerCapture(e.pointerId); });
+  fab.addEventListener('pointerdown', (e) => { const r = fab.getBoundingClientRect(); start = { x: e.clientX, y: e.clientY, l: r.left, t: r.top }; moved = false; fab.setPointerCapture(e.pointerId); });
   fab.addEventListener('pointermove', (e) => {
     if (!start) return;
     const dx = e.clientX - start.x, dy = e.clientY - start.y;
     if (!moved && Math.hypot(dx, dy) < 7) return;
-    moved = true; fab.classList.add('drag');
+    moved = true;
+    if (fab.classList.contains('docked')) { fab.classList.remove('docked'); document.body.appendChild(fab); fab.setPointerCapture(e.pointerId); }
+    fab.classList.add('drag');
     pos = { x: (start.l + dx) / innerWidth, y: (start.t + dy) / innerHeight }; place();
   });
   const drop = () => { if (!start) return; start = null; fab.classList.remove('drag'); if (moved) { pos = { x: fab.offsetLeft / innerWidth, y: fab.offsetTop / innerHeight }; write(K.pos, pos); } };

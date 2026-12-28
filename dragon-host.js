@@ -254,6 +254,7 @@
       restore() { const g = G(); if (g && !g.paused && g.phase !== 'treasure') { g.paused = true; g.remain = 8000; } },
       reset() { stopWatch(); S().dragon = null; setup = false; undo = null; },
       panel,
+      hold() { if (G() && G().phase !== 'treasure') pause(true); else stopWatch(); },
       view: () => (G() ? view() : null)
     };
   };

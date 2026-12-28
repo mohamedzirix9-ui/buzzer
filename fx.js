@@ -282,7 +282,7 @@ const SCENES = {
     const w = 360, h = 640, m = mv(d.move, d.champion ? 'glory' : 'joy');
     return rays(180, 300, 320, t * 45, 'rgba(255,240,150,.8)') + txt(0, 30, w, T('wellDone'), 46, '#fff', `text-shadow:0 3px 0 #0b6b45;transform:scale(${back(seg(t, 0, .5))})`)
       + chip(108, m, t) + fig(m, t, d.me, 75, 185, 210)
-      + txt(0, 448, w, esc(d.me.name), 30, '#fff') + (d.pts ? txt(0, 496, w, '+' + Number(d.pts), 54, '#ffe36b', 'text-shadow:0 3px 0 #7a4a00') : '')
+      + txt(0, 448, w, esc(d.me.name), 30, '#fff') + (d.pts ? txt(0, 496, w, '+' + Number(d.pts), 54, '#ffe36b', 'text-shadow:0 3px 0 #7a4a00;direction:ltr') : '')
       + txt(0, 580, w, T(d.champion ? 'champion' : 'youRight') + (d.champion ? ' 🏆' : ' ✓'), 24, '#fff') + confetti(w, h, t % 2.4, 60, 11, 180, 250);
   } },
   lose: { w: 360, h: 640, bg: 'linear-gradient(#475569,#1e293b)', draw(t, d) {
@@ -316,8 +316,8 @@ const SCENES = {
       wn.forEach((tm, i) => { const x = 480 - (wn.length * gap) / 2 + i * gap + 15, m = mv(tm.move, 'joy'); s += fig(m, t + i * .2, tm, x, 130, size) + (wn.length > 5 ? '' : chip(72, m, t, x - 30, size + 60)); });
       s += box(130, 370, 700, 70, '🏅 ' + wn.map((x) => esc(x.name)).join(' · '), card + `text-align:center;line-height:70px;font-size:34px;font-weight:900;overflow:hidden;transform:scale(${back(seg(t, .1, .7))})`);
       [[180, 90, .2], [760, 100, .9]].forEach((m, i) => { if (t > m[2]) s += confetti(W, 540, t - m[2], 36, 20 + i, m[0], m[1]); });
-    } else s += txt(0, 70, W, T('nobody'), 52, '#fff');
-    ls.forEach((tm, i) => { const sz = wn.length ? 74 : Math.min(150, 940 / ls.length - 8), m = mv(tm.move, 'sad'), step = Math.min(190, 940 / ls.length), x = wn.length ? 30 + i * Math.min(105, 900 / ls.length) : 480 - (ls.length * step) / 2 + i * step + 4; s += fig(m, t + i * .3, tm, x, wn.length ? 445 : 210, sz, { quiet: !!wn.length }) + (wn.length || ls.length > 5 ? '' : chip(160, m, t, x - 20, sz + 40)); });
+    } else s += txt(0, 70, W, T(ls.length === 1 ? 'youWrong' : 'nobody'), 52, '#fff');
+    ls.forEach((tm, i) => { const sz = wn.length ? 74 : Math.min(150, 940 / ls.length - 8), m = mv(tm.move, 'sad'), step = Math.min(190, 940 / ls.length), x = wn.length ? 30 + i * Math.min(105, 900 / ls.length) : 480 - (ls.length * step) / 2 + i * step + 4; s += fig(m, t + i * .3, tm, x, wn.length ? 425 : 210, sz, { quiet: !!wn.length }) + (wn.length || ls.length > 5 ? '' : chip(160, m, t, x - 20, sz + 40)); });
     return s;
   } },
   rank: { w: 960, h: 540, bg: 'rgba(25,8,45,.8)', draw(t, d) {
@@ -335,8 +335,8 @@ const SCENES = {
       if (up > 0 && t > 2.4 && t < 5.6) s += rays(x + bw / 2, y - 80, 150, t * 60, 'rgba(255,235,140,.75)');
       const shown = Math.abs(val - tm.score) < .05 ? tm.score : Math.round(val);
       s += box(x, y, bw, h, `<div style="font-size:30px;padding-top:2px">${shown}</div>`, `background:linear-gradient(180deg,${col(tm.color)},#2a1030);border-radius:18px 18px 0 0;color:#fff;text-align:center;font-weight:900;border:3px solid #fffaf2;border-bottom:0`)
-        + box(x - 4, H - 46, bw + 8, 36, esc(tm.name), card + `border-radius:12px;text-align:center;line-height:36px;font-size:${n > 7 ? 12 : n > 4 ? 15 : 19}px;font-weight:900;overflow:hidden;text-overflow:ellipsis`)
-        + (t > 2.6 && tm.move ? fig(mv(tm.move), t - 2.6, tm, x + (bw - asz) / 2, y - asz * 1.17 - hop, asz, { amp: .45 }) + (t > 3.6 && n <= 6 ? chip(y - asz * 1.17 - hop - 26, mv(tm.move), t, x - 16, bw + 32, 13) : '') : box(x + (bw - asz) / 2, y - asz * 1.17 - hop - jump, asz, asz * 1.2, who(tm, mood, asz)));
+        + box(x - 4, H - 50, bw + 8, 44, `<span style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere">${esc(tm.name)}</span>`, card + `border-radius:12px;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.15;font-size:${n > 7 ? 11 : n > 4 || tm.name.length > 12 ? 15 : 19}px;font-weight:900;overflow:hidden`)
+        + (t > 2.6 && tm.move ? fig(mv(tm.move), t - 2.6, tm, x + (bw - asz) / 2, y - asz * 1.17 - hop, asz, { amp: .45 }) + (t > 3.6 && n <= 6 && !(i === r1[0] && L[r1[0]].score > 0) ? chip(y - asz * 1.17 - hop - 26, mv(tm.move), t, x - 16, bw + 32, 13) : '') : box(x + (bw - asz) / 2, y - asz * 1.17 - hop - jump, asz, asz * 1.2, who(tm, mood, asz)));
       if (t > 3.3 && up) s += box(x + bw - 30, y - 34, 56, 34, (up > 0 ? '▲ ' : '▼ ') + Math.abs(up), `background:${up > 0 ? '#0e9f6e' : '#d6334c'};color:#fff;font-weight:900;font-size:19px;border-radius:99px;text-align:center;line-height:30px;transform:scale(${back(seg(t, 3.3, 3.8))});border:2px solid #fff;direction:ltr`);
     });
     const lead = L[r1[0]], solo = n > 1 && lead.score > L[r1[1]].score && lead.score > 0;
@@ -356,7 +356,7 @@ const SCENES = {
       const first = tm.score === rank[0].score, y = H - h * back(seg(t, dl, dl + .6)), drop = ease(seg(t, dl + .5, dl + 1.1));
       if (t <= dl) return;
       s += box(x, y, 150, h, `<div style="font-size:60px;padding-top:10px">${first ? '1' : num}</div>`, `background:linear-gradient(${color},#5a3355);border-radius:16px 16px 0 0;text-align:center;font-weight:900;color:#fff;border:3px solid #fff;border-bottom:0`)
-        + box(x - 10, H - 46, 170, 36, esc(tm.name) + ' · ' + tm.score, card + `text-align:center;line-height:36px;font-weight:900;font-size:18px;overflow:hidden;opacity:${seg(t, dl + .3, dl + .7)}`);
+        + box(x - 10, H - 56, 170, 52, `<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(tm.name)}</div><div dir="ltr">${tm.score}</div>`, card + `text-align:center;line-height:23px;padding:3px 6px;box-sizing:border-box;font-weight:900;font-size:${tm.name.length > 14 ? 14 : 18}px;overflow:hidden;opacity:${seg(t, dl + .3, dl + .7)}`);
       if (t > dl + .5) { const sz = i === 0 ? 130 : 118; s += fig(mv(tm.move, first ? 'glory' : 'sport'), t - dl, tm, x + (150 - sz) / 2, lerp(-200, H - h - sz * 1.15, drop), sz, { amp: i === 0 ? 1 : .6 }); }
     });
     if (t > 3.5) s += box(450, lerp(-80, H - 235 - 205, ease(seg(t, 3.5, 4.1))) - Math.abs(Math.sin((t - 2.6) * 5)) * 30, 60, 50, '👑', 'font-size:52px;filter:drop-shadow(0 0 16px #ffd84d)');

@@ -8,7 +8,7 @@
 
   let S = null;
   try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
-  const defaults = { lang: C.lang, theme: 'sunset', anti: true, teams: null, total: 5, round: 1, ties: 0, timerOn: true, seconds: 15, autoTie: true, autoRandom: true, point: 1, deduct: false, penalty: 1, allowNeg: true, steal: true, stealSeconds: 5, early: true, reveal: true, lastMult: 1, multPen: false, streakBonus: 0, streakFrom: 3, sound: true, volume: 90, awake: true, mult: 1, history: [], questions: [], quiz: [], mode: 'buzz', review: [], choiceSeconds: 20, sets: [], setId: null, fastest: null, champion: null };
+  const defaults = { lang: C.lang, theme: 'sunset', anti: true, antiBlur: true, teams: null, total: 5, round: 1, ties: 0, timerOn: true, seconds: 15, autoTie: true, autoRandom: true, point: 1, deduct: false, penalty: 1, allowNeg: true, steal: true, stealSeconds: 5, early: true, reveal: true, lastMult: 1, multPen: false, streakBonus: 0, streakFrom: 3, sound: true, volume: 90, awake: true, mult: 1, history: [], questions: [], quiz: [], mode: 'buzz', review: [], choiceSeconds: 20, sets: [], setId: null, fastest: null, champion: null };
   if (!S) {
     S = Object.assign({}, defaults);
     // استرجاع أسماء وألوان الفرق من النسخة السابقة
@@ -412,7 +412,8 @@
   }
 
   // ---------- المراهنة: رهان سري ثم سؤال واحد للجميع ----------
-  const maxStake = (n) => Math.max(Math.floor(team(n).score), Math.ceil(3 * S.point));
+  // مع منع النقاط السالبة لا يراهن الفريق بأكثر من رصيده، ورصيد 0 يعني لا رهان
+  const maxStake = (n) => (S.allowNeg ? Math.max(Math.floor(team(n).score), Math.ceil(3 * S.point)) : Math.max(0, num(team(n).score)));
   function startWager() {
     if (phase !== 'idle' || intro) return;
     if (!room || !Net.connected) { C.toast(Net.error || t('connecting')); return; }
@@ -421,6 +422,7 @@
     C.audio(); stopRound(); Fx.stop(); fx = null; reveal = null; outs = {}; before = scores(); tvReview = false;
     phase = 'wager';
     W = { id: 'w' + Date.now().toString(36), stage: 'stake', data, topic: '', stakes: {}, answers: {}, ok: {} };
+    ids().forEach((n) => { if (maxStake(n) <= 0) W.stakes[n] = 0; });
     goId = W.id;
     watchRoom('stakes/' + W.id, (v) => { if (W.stage === 'stake') { ids().forEach((n) => { if (v[n]) W.stakes[n] = Math.max(0, Math.min(maxStake(n), Number(v[n].v) || 0)); }); render(); } });
     render();
@@ -465,11 +467,15 @@
     ids().forEach((n) => {
       const d = team(n), stake = W.stakes[n] || 0, good = !!W.ok[n];
       if (W.answers[n] && isChoice()) chosen[n] = W.answers[n].c;
-      d.score = num(d.score + (good ? stake : -stake));
+      const had = d.score;
+      let after = num(had + (good ? stake : -stake));
+      if (!S.allowNeg && after < 0) after = Math.min(0, had);
+      d.score = after;
+      const lost = num(had - after);
       d.streak = good ? d.streak + 1 : 0;
       (good ? wins : loses).push(n);
-      log(n, good ? 'wbet' : 'wlost', good ? stake : -stake);
-      results.push({ name: d.name, stake, ok: good });
+      log(n, good ? 'wbet' : 'wlost', good ? stake : -lost);
+      results.push({ name: d.name, stake: good ? stake : lost, ok: good });
     });
     const data = W.data;
     const result = isChoice()
@@ -615,7 +621,7 @@
       a.appendChild(row(m, s, undoBtn));
       const wg = button('small', Extra.T('wager') + (isLast() ? ' ✨' : ''), startWager); wg.id = 'wagerBtn';
       const rv = button('small', Extra.T('review'), openReview); rv.id = 'reviewBtn';
-      a.appendChild(row(wg, rv));
+      const extra = row(wg, rv); extra.classList.add('even'); a.appendChild(extra);
       const dr = button('', Dragon.T('name'), openCave); dr.id = 'dragonBtn';
       a.appendChild(dr);
     } else if (isChoice() && phase === 'go') {
@@ -904,7 +910,7 @@
     if (d) {
       const teams = {};
       ids().forEach((n) => { const x = team(n); teams[n] = { name: x.name, color: x.color, score: x.score, streak: x.streak, av: Fx.clean(x.av, n) }; });
-      const v = Object.assign({ lang: S.lang, theme: S.theme, phase: 'dragon', teams, anti: S.anti, quiet: !S.sound, played: S.round, mode: S.mode }, d);
+      const v = Object.assign({ lang: S.lang, theme: S.theme, phase: 'dragon', teams, anti: S.anti, antiBlur: S.antiBlur, quiet: !S.sound, played: S.round, mode: S.mode }, d);
       const json = JSON.stringify(v);
       if (json === lastView) return;
       lastView = json;
@@ -922,10 +928,10 @@
     const winners = {};
     if (S.champion) S.champion.winners.forEach((n) => { winners[n] = true; });
     const v = {
-      lang: S.lang, theme: S.theme, phase, goId, startAt, endsAt, turn, turnTeam, turnEndsAt, elapsed, early: S.early,
+      lang: S.lang, theme: S.theme, phase: phase === 'dragon' ? 'idle' : phase, goId, startAt, endsAt, turn, turnTeam, turnEndsAt, elapsed, early: S.early,
       locked, teams, winners, round: roundLabel(), played: S.round, fastest: S.fastest,
       // السؤال لا يُرسل إلا بعد إشارة الانطلاق، والجواب لا يُرسل إلا بعد الجولة
-      mode: S.mode, anti: S.anti, quiet: !S.sound, fx,
+      mode: S.mode, anti: S.anti, antiBlur: S.antiBlur, quiet: !S.sound, fx,
       question: open ? (q ? q.q : '') : (reveal ? reveal.q : ''),
       answerText: shown ? reveal.a : '',
       // الخيارات تظهر مع الإشارة، والصحيح منها لا يُرسل إلا بعد الجولة
@@ -976,7 +982,7 @@
       // الحذف للأخير فقط حتى لا تتغير أرقام الهواتف المتصلة
       if (n === S.teams.length && n > 2) {
         const x = C.el('button', 'icon-btn'); x.innerHTML = C.icon('x'); x.setAttribute('aria-label', t('remove'));
-        x.addEventListener('click', () => { S.teams.pop(); cancelRound(); S.champion = null; phase = 'idle'; save(); renderTeams(); render(); });
+        x.addEventListener('click', () => { if (phase === 'dragon') { C.toast(t('endCave')); return; } S.teams.pop(); cancelRound(); S.champion = null; phase = 'idle'; save(); renderTeams(); render(); });
         r.appendChild(x);
       }
       list.appendChild(r);
@@ -998,6 +1004,15 @@
       th.appendChild(b);
     });
     renderTeams();
+    depend();
+  }
+  // الخيار التابع لخيار موقوف يظهر باهتاً ولا يُعدَّل
+  function depend() {
+    document.querySelectorAll('#setSheet [data-dep]').forEach((r) => {
+      const on = !!S[r.dataset.dep];
+      r.classList.toggle('off', !on);
+      r.querySelector('input').disabled = !on;
+    });
   }
   function openSettings() { fillSettings(); $('setSheet').hidden = false; }
   const LIMITS = { total: [0, 99], choiceSeconds: [5, 180], seconds: [5, 180], point: [0.1, 1000], penalty: [0, 1000], stealSeconds: [3, 60], lastMult: [1, 3], streakBonus: [0, 100], streakFrom: [2, 20], volume: [0, 100] };
@@ -1010,7 +1025,7 @@
       el.value = S[k];
     }
     if (k === 'total') { setRounds(S.total); return; }
-    save(); render();
+    save(); depend(); render();
   }));
   $('setSave').addEventListener('click', saveSet);
   $('setNew').addEventListener('click', newSet);
@@ -1026,7 +1041,7 @@
     S.mode = b.dataset.mode; reveal = null; showAnswer = false;
     save(); render();
   }));
-  $('addTeam').addEventListener('click', () => { if (S.teams.length < 10) { S.teams.push(newTeam(S.teams.length)); save(); renderTeams(); render(); } });
+  $('addTeam').addEventListener('click', () => { if (phase === 'dragon') { C.toast(t('endCave')); return; } if (S.teams.length < 10) { S.teams.push(newTeam(S.teams.length)); save(); renderTeams(); render(); } });
   document.querySelectorAll('#langSeg button').forEach((b) => b.addEventListener('click', () => {
     // الأسماء الافتراضية تتبع اللغة
     const defaultsNames = S.teams.map((x, i) => x.name === t('team') + ' ' + (i + 1));
@@ -1046,7 +1061,7 @@
       if (h.color) r.style.borderInlineStartColor = h.color;
       const m = C.el('div', 'm', h.team || '—');
       m.appendChild(C.el('div', 'muted', t('h_' + h.result) + (h.time ? ' · ' + h.time + ' ' + t('sec') : '')));
-      r.append(C.el('span', 'muted', '#' + h.round), m, C.el('b', '', (h.points > 0 ? '+' : '') + h.points));
+      r.append(C.el('span', 'muted', '#' + h.round), m, C.el('b', '', (h.points > 0 ? '\u200E+' : h.points < 0 ? '\u200E' : '') + h.points));
       list.appendChild(r);
     });
     $('histSheet').hidden = false;
@@ -1125,7 +1140,13 @@
     announce();
     render();
   }
-  $('newRoom').addEventListener('click', () => { cancelRound(); joinRoom(true); });
+  $('newRoom').addEventListener('click', () => {
+    if (!confirm(t('newRoomSure'))) return;
+    // البطل ولعبة المغارة لا يضيعان مع تغيير الغرفة
+    if (phase === 'dragon') cave.hold();
+    else if (phase !== 'champion') { W = null; cancelRound(); }
+    joinRoom(true);
+  });
 
   C.icons();
   render();
